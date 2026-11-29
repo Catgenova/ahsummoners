@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skill Lab — Browser Gacha</title>
+<link rel="icon" type="image/png" href="../assets/icons/icon-192.png">
+<style>
+  /* The game's own palette, so the lab reads as part of the project
+     rather than a spreadsheet bolted to the side of it. */
+  :root {
+    --bg:#14121c; --panel:#1c1926; --panel2:#221e30; --line:#3a3450;
+    --ink:#efe9ff; --muted:#9a92b8; --accent:#8ee8ff; --gold:#ffd76a;
+    --danger:#ff9a8a; --ok:#8fe3a0;
+    --s1:#8ee8ff; --s2:#b79aff; --s3:#ff9a8a; --passive:#8fe3a0; --positional:#ffd76a;
+    --mono:'IBM Plex Mono','SFMono-Regular',Consolas,monospace;
+    --body:system-ui,-apple-system,'Segoe UI',sans-serif;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--body);
+         font-size:13px; line-height:1.5; }
+  button, input, select, textarea { font-family:inherit; font-size:inherit; color:inherit; }
+  button { background:#2b2640; border:1px solid var(--line); color:var(--ink);
+           border-radius:4px; padding:5px 10px; cursor:pointer; }
+  button:hover { background:#3d3760; }
+  button.primary { border-color:var(--accent); color:var(--accent); }
+  button.danger { border-color:#a85a5a; color:var(--danger); }
+  button.on { background:#3d3760; border-color:var(--accent); color:var(--accent); }
+  input, select, textarea { background:#15131f; border:1px solid var(--line);
+           border-radius:4px; padding:5px 8px; }
+  input:focus, select:focus, textarea:focus { outline:1px solid var(--accent); }
+
+  header { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+           padding:12px 16px; background:var(--panel); border-bottom:2px solid var(--line); }
+  header h1 { margin:0; font-size:17px; letter-spacing:.04em; }
+  .stamp { font-family:var(--mono); font-size:11px; color:var(--muted); }
+  .grow { flex:1; }
+
+  .wrap { display:grid; grid-template-columns: minmax(340px, 1.1fr) minmax(380px, 1fr);
+          gap:12px; padding:12px; align-items:start; }
+  @media (max-width:1000px) { .wrap { grid-template-columns:1fr; } }
+
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:6px; }
+  .panel > h2 { margin:0; padding:10px 12px; font-size:11px; letter-spacing:.16em;
+                text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--line); }
+  .pad { padding:10px 12px; }
+
+  /* ---- library ---- */
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { font-size:11px; padding:4px 9px; border-radius:999px; }
+  .count { color:var(--muted); font-family:var(--mono); font-size:10px; }
+  .filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .filters input[type=search] { flex:1; min-width:150px; }
+
+  #list { max-height:62vh; overflow-y:auto; padding:0 8px 8px; }
+  .card { display:flex; gap:9px; align-items:flex-start; padding:7px 8px; margin-top:6px;
+          background:var(--panel2); border:1px solid var(--line); border-left-width:3px;
+          border-radius:5px; cursor:grab; }
+  .card:hover { background:#2a2540; }
+  .card.sel { outline:1px solid var(--accent); }
+  .card.dragging { opacity:.45; }
+  .card.k-s1 { border-left-color:var(--s1); } .card.k-s2 { border-left-color:var(--s2); }
+  .card.k-s3 { border-left-color:var(--s3); } .card.k-passive { border-left-color:var(--passive); }
+  .card.k-positional { border-left-color:var(--positional); }
+  .card.k-draft { border-left-color:#fff; }
+  .ic { width:30px; height:30px; flex:0 0 30px; border-radius:4px; background:#0f0d16;
+        object-fit:contain; image-rendering:pixelated; }
+  .cbody { min-width:0; flex:1; }
+  .cname { font-weight:600; display:flex; gap:6px; align-items:baseline; flex-wrap:wrap; }
+  .tag { font-family:var(--mono); font-size:9.5px; padding:1px 5px; border-radius:3px;
+         background:#141120; border:1px solid var(--line); color:var(--muted); }
+  .cdesc { color:#cfc8dd; font-size:12px; }
+  .cmeta { font-family:var(--mono); font-size:10px; color:var(--muted); margin-top:2px; }
+
+  /* ---- bench ---- */
+  .slot { margin:8px 0; border:1px dashed var(--line); border-radius:6px; padding:8px;
+          background:#17141f; }
+  .slot.over { border-color:var(--accent); background:#1d2733; border-style:solid; }
+  .slot.filled { border-style:solid; }
+  .slot-head { display:flex; justify-content:space-between; align-items:center;
+               font-family:var(--mono); font-size:10px; letter-spacing:.12em;
+               text-transform:uppercase; color:var(--muted); }
+  .slot-empty { color:#6f6890; font-style:italic; padding:6px 2px; }
+  /* minmax(0,1fr), not 1fr: a grid track sized to its content lets a
+     number input push past the panel edge instead of shrinking. */
+  .statgrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+  .statgrid label { display:flex; flex-direction:column; gap:3px; font-size:10px;
+                    letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
+                    min-width:0; }
+  .statgrid input { width:100%; min-width:0; }
+  .hint { font-family:var(--mono); font-size:9.5px; color:#6f6890; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .row > label { display:flex; flex-direction:column; gap:3px; font-size:10px;
+                 letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
+                 min-width:0; }
+  .row > label input, .row > label select { min-width:0; max-width:100%; }
+
+  /* ---- checks ---- */
+  .check { display:flex; gap:7px; padding:3px 0; font-size:12px; }
+  .check .mark { font-family:var(--mono); }
+  .check.pass .mark { color:var(--ok); } .check.fail .mark { color:var(--danger); }
+  .check.warn .mark { color:var(--gold); }
+
+  /* ---- ladder table ---- */
+  table { border-collapse:collapse; width:100%; font-family:var(--mono); font-size:11px; }
+  th, td { padding:3px 7px; border-top:1px solid var(--line); text-align:right;
+           white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; }
+  thead th { color:var(--muted); font-weight:500; border-top:none; }
+  td.up { color:var(--ok); }
+  pre { font-family:var(--mono); font-size:11px; background:#15131f; border:1px solid var(--line);
+        border-radius:4px; padding:8px; overflow-x:auto; margin:6px 0 0; white-space:pre-wrap;
+        word-break:break-word; }
+
+  dialog { background:var(--panel); color:var(--ink); border:2px solid #6a5f96;
+           border-radius:8px; max-width:min(720px,94vw); width:100%; padding:0; }
+  dialog::backdrop { background:rgba(8,6,14,.72); }
+  .dlg-head { display:flex; justify-content:space-between; align-items:center;
+              padding:10px 14px; border-bottom:1px solid var(--line); }
+  .dlg-head h3 { margin:0; font-size:15px; }
+  .dlg-body { padding:12px 14px; max-height:70vh; overflow-y:auto; }
+  .fx { display:grid; grid-template-columns:150px 1fr auto; gap:6px; margin-bottom:6px; }
+  .muted { color:var(--muted); }
+  .iconpick { display:flex; flex-wrap:wrap; gap:4px; max-height:160px; overflow-y:auto;
+              border:1px solid var(--line); border-radius:4px; padding:6px; background:#15131f; }
+  .iconpick img { width:28px; height:28px; cursor:pointer; border-radius:3px;
+                  image-rendering:pixelated; border:1px solid transparent; }
+  .iconpick img:hover, .iconpick img.sel { border-color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Skill Lab</h1>
+  <span class="stamp" id="stamp"></span>
+  <span class="grow"></span>
+  <button id="btn-new">+ New skill</button>
+  <button id="btn-spec" class="primary">Copy spec for Claude</button>
+  <button id="btn-export">Export JSON</button>
+  <button id="btn-import">Import</button>
+</header>
+
+<div class="wrap">
+  <!-- ================= LIBRARY ================= -->
+  <section class="panel">
+    <h2>Library</h2>
+    <div class="pad" style="display:flex;flex-direction:column;gap:8px">
+      <div class="chips" id="kinds"></div>
+      <div class="filters">
+        <input type="search" id="q" placeholder="name, text, hero, effect type, hook…">
+        <select id="f-element"><option value="">any element</option></select>
+        <select id="f-sect"><option value="">any sect</option></select>
+        <select id="f-rarity"><option value="">any ★</option></select>
+      </div>
+      <div class="count" id="listcount"></div>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <!-- ================= BENCH ================= -->
+  <section class="panel">
+    <h2>Hero template</h2>
+    <div class="pad" style="display:flex;flex-direction:column;gap:10px">
+      <div class="row">
+        <label style="flex:1">Name<input id="t-name" placeholder="New hero"></label>
+        <label>Load<select id="t-load"><option value="">— blank —</option></select></label>
+        <button id="t-clear" class="danger" title="Empty the bench">Clear</button>
+      </div>
+      <div class="row">
+        <label>★<select id="t-rarity"></select></label>
+        <label>Element<select id="t-element"></select></label>
+        <label>Role<select id="t-role">
+          <option value="">—</option><option>tank</option><option>dps</option><option>support</option>
+        </select></label>
+        <label style="flex:1">Sect<input id="t-sect" placeholder="free text"></label>
+      </div>
+      <div class="statgrid" id="stats"></div>
+      <div id="slots"></div>
+      <div>
+        <h2 style="border:none;padding:0 0 4px">Checks</h2>
+        <div id="checks"></div>
+      </div>
+      <div class="row">
+        <button id="t-save">Save draft</button>
+        <select id="t-drafts" style="flex:1"><option value="">— saved templates —</option></select>
+        <button id="t-del" class="danger">Delete</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- detail -->
+<dialog id="dlg-detail"><div class="dlg-head"><h3 id="d-title"></h3>
+  <button onclick="document.getElementById('dlg-detail').close()">✕</button></div>
+  <div class="dlg-body" id="d-body"></div></dialog>
+
+<!-- authoring -->
+<dialog id="dlg-new"><div class="dlg-head"><h3>New skill</h3>
+  <button onclick="document.getElementById('dlg-new').close()">✕</button></div>
+  <div class="dlg-body" id="n-body"></div></dialog>
+
+<!-- import / export -->
+<dialog id="dlg-text"><div class="dlg-head"><h3 id="x-title"></h3>
+  <button onclick="document.getElementById('dlg-text').close()">✕</button></div>
+  <div class="dlg-body"><textarea id="x-area" rows="18" style="width:100%"></textarea>
+  <div class="row" style="margin-top:8px"><button id="x-action" class="primary"></button>
+  <span class="muted" id="x-note"></span></div></div></dialog>
+
+<script>
+const DATA = __DATA__;
+</script>
+<script src="skill-lab.js"></script>
+</body>
+</html>
