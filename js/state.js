@@ -352,6 +352,13 @@ const GameState = (() => {
 
   let state = load();
   const listeners = [];
+  // Set once a wipe has begun, and never cleared: it makes save() a
+  // no-op for the rest of the page's life. location.reload() SCHEDULES a
+  // navigation rather than stopping the script, so a battle tick, an
+  // idle timer or an in-flight animation callback can still call save()
+  // between the wipe and the reload -- and would write the old state
+  // straight back over the hole we just made.
+  let wiped = false;
 
   function load() {
     let loaded;
@@ -611,6 +618,7 @@ const GameState = (() => {
   }
 
   function save() {
+    if (wiped) return;
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
     listeners.forEach((fn) => fn(state));
   }
@@ -621,6 +629,28 @@ const GameState = (() => {
     // ---- First-run tour ----
     get onboarded() { return !!state.onboarded; },
     setOnboarded(v) { state.onboarded = !!v; save(); },
+
+    // Start over. Throws the live save away and reboots, which lands on
+    // load()'s no-save-on-disk path: a brand new player, starters and
+    // all.
+    //
+    // The rolling BACKUP is deliberately left where it is. This is the
+    // most destructive button in the game, and the backup is the
+    // documented escape hatch for exactly the case where it gets
+    // pressed by accident -- GameState.restoreBackup() hands the old
+    // game back. The player sees nothing of it either way, and load()
+    // will not overwrite a backup with a save holding fewer heroes, so
+    // the old game survives until the new one has outgrown it.
+    //
+    // Device preferences are NOT progress and are left alone: the mute
+    // toggle, the gear sort and the roster filter live under their own
+    // keys and survive a new game, the same as they survive a reload.
+    newGame() {
+      wiped = true;
+      try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+      if (typeof location !== 'undefined' && location.reload) location.reload();
+      return true;
+    },
 
     // The escape hatch for a save that went wrong: swap the rolling
     // backup in as the live save and reboot. Run from the console as

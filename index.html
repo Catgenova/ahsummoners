@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
-  <link rel="stylesheet" href="css/style.css?v=e0baa1ff" />
+  <link rel="stylesheet" href="css/style.css?v=6a1db69e" />
   <script>
     // Installable app shell: registered only over https (the deployed
     // site), so local dev and test servers never fight a cached build.
@@ -22,7 +22,7 @@
   <div id="game-root">
     <!-- Top bar: nav + currency -->
     <header id="topbar">
-      <div id="logo">BROWSER GACHA <span id="version-tag">v689 · e0baa1ff</span></div>
+      <div id="logo">BROWSER GACHA <span id="version-tag">v690 · 6a1db69e</span></div>
       <nav id="nav-tabs">
         <button class="nav-tab" data-screen="summon">Summon</button>
         <button class="nav-tab" data-screen="team">Team</button>
@@ -34,10 +34,39 @@
         <button class="nav-tab" data-screen="battle">Battle<span id="battle-badge" class="hidden"></span></button>
       </nav>
       <div id="scroll-display" title="Common · Rare · Temporal summon scrolls">📜 <span id="scroll-common-count">0</span> · ✨ <span id="scroll-rare-count">0</span> · 🌀 <span id="scroll-temporal-count">0</span></div>
-      <button id="mute-btn" class="panel-btn" title="Mute or unmute the game">🔊</button>
-      <button id="help-btn" class="panel-btn" title="Replay the first-run tour">?</button>
+      <!-- The three utility buttons travel as one unit, so a topbar
+           that wraps cannot strand one of them at the head of the
+           second row away from its siblings. -->
+      <div id="topbar-tools">
+        <button id="mute-btn" class="panel-btn" title="Mute or unmute the game">🔊</button>
+        <button id="help-btn" class="panel-btn" title="Replay the first-run tour">?</button>
+        <button id="settings-btn" class="panel-btn" title="Settings">&#9881;</button>
+      </div>
       <div id="mat-display" title="Whetstones (item leveling) · Arcana (enchanting) · Diamonds (quests; buy room and scrolls)">🪨 <span id="whetstone-count">0</span> · ✦ <span id="arcana-count">0</span> · 💎 <span id="diamond-count">0</span></div>
     </header>
+
+    <!-- ================= Settings panel =================
+         A modal over whatever screen is open, rather than a tenth nav
+         tab: it holds things you do TO the save, not a place you go.
+         Everything in here is wired in main.js. -->
+    <div id="settings-backdrop" class="hidden" role="dialog" aria-modal="true"
+         aria-labelledby="settings-title">
+      <div id="settings-card">
+        <div id="settings-head">
+          <h2 id="settings-title">Settings</h2>
+          <button id="settings-close" class="panel-btn" title="Close">&#10005;</button>
+        </div>
+
+        <div class="settings-group settings-danger">
+          <div class="settings-group-title">Danger zone</div>
+          <p class="settings-note">
+            Starts again from nothing: every hero, item, scroll, material and
+            chapter you have cleared. There is no undo button for this.
+          </p>
+          <button id="new-game-btn" class="panel-btn danger">Start a new game</button>
+        </div>
+      </div>
+    </div>
 
     <!-- ================= Summon screen ================= -->
     <section id="screen-summon" class="screen hidden">
@@ -381,64 +410,64 @@ members and favourites are never spent.">
     </section>
   </div>
 
-  <script src="js/sound.js?v=e0baa1ff"></script>
-  <script src="js/meter.js?v=e0baa1ff"></script>
-  <script src="js/config.js?v=e0baa1ff"></script>
-  <script src="js/hex.js?v=e0baa1ff"></script>
-  <script src="js/elements.js?v=e0baa1ff"></script>
-  <script src="js/events.js?v=e0baa1ff"></script>
-  <script src="js/races.js?v=e0baa1ff"></script>
-  <script src="js/icons.js?v=e0baa1ff"></script>
-  <script src="js/blessing.js?v=e0baa1ff"></script>
-  <script src="js/tags.js?v=e0baa1ff"></script>
-  <script src="js/placeholder_art.js?v=e0baa1ff"></script>
-  <script src="js/sprites.js?v=e0baa1ff"></script>
-  <script src="js/abilities.js?v=e0baa1ff"></script>
-  <script src="js/progression.js?v=e0baa1ff"></script>
-  <script src="js/attune.js?v=e0baa1ff"></script>
-  <script src="js/gear.js?v=e0baa1ff"></script>
-  <script src="js/hero.js?v=e0baa1ff"></script>
-  <script src="js/data/positionals.js?v=e0baa1ff"></script>
-  <script src="js/data/heroes.js?v=e0baa1ff"></script>
-  <script src="js/data/heroes/humans.js?v=e0baa1ff"></script>
-  <script src="js/data/heroes/avians.js?v=e0baa1ff"></script>
-  <script src="js/data/heroes/cats.js?v=e0baa1ff"></script>
-  <script src="js/data/heroes/emberpride.js?v=e0baa1ff"></script>
-  <script src="js/data/heroes/zephyrclaw.js?v=e0baa1ff"></script>
-  <script src="js/data/heroes/sunpulse.js?v=e0baa1ff"></script>
-  <script src="js/data/heroes/nightbane.js?v=e0baa1ff"></script>
-  <script src="js/data/summons.js?v=e0baa1ff"></script>
-  <script src="js/data/dumplings.js?v=e0baa1ff"></script>
-  <script src="js/data/balance.js?v=e0baa1ff"></script>
-  <script src="js/data/enemies.js?v=e0baa1ff"></script>
-  <script src="js/data/campaign.js?v=e0baa1ff"></script>
-  <script src="js/data/bosses.js?v=e0baa1ff"></script>
-  <script src="js/data/elemental_bosses.js?v=e0baa1ff"></script>
-  <script src="js/data/dungeons.js?v=e0baa1ff"></script>
-  <script src="js/data/effects.js?v=e0baa1ff"></script>
-  <script src="js/quests.js?v=e0baa1ff"></script>
-  <script src="js/state.js?v=e0baa1ff"></script>
-  <script src="js/gacha.js?v=e0baa1ff"></script>
-  <script src="js/ai.js?v=e0baa1ff"></script>
-  <script src="js/waves.js?v=e0baa1ff"></script>
-  <script src="js/tower.js?v=e0baa1ff"></script>
-  <script src="js/campaign.js?v=e0baa1ff"></script>
-  <script src="js/achievements.js?v=e0baa1ff"></script>
-  <script src="js/battle.js?v=e0baa1ff"></script>
-  <script src="js/status_icons.js?v=e0baa1ff"></script>
-  <script src="js/render.js?v=e0baa1ff"></script>
-  <script src="js/ui.js?v=e0baa1ff"></script>
-  <script src="js/compendium_screen.js?v=e0baa1ff"></script>
-  <script src="js/campaign_screen.js?v=e0baa1ff"></script>
-  <script src="js/battle_select.js?v=e0baa1ff"></script>
-  <script src="js/battle_screen.js?v=e0baa1ff"></script>
-  <script src="js/team_screen.js?v=e0baa1ff"></script>
-  <script src="js/roster_screen.js?v=e0baa1ff"></script>
-  <script src="js/blacksmith_screen.js?v=e0baa1ff"></script>
-  <script src="js/quests_screen.js?v=e0baa1ff"></script>
-  <script src="js/shop_screen.js?v=e0baa1ff"></script>
-  <script src="js/summon_screen.js?v=e0baa1ff"></script>
-  <script src="js/onboarding.js?v=e0baa1ff"></script>
-  <script src="js/main.js?v=e0baa1ff"></script>
+  <script src="js/sound.js?v=6a1db69e"></script>
+  <script src="js/meter.js?v=6a1db69e"></script>
+  <script src="js/config.js?v=6a1db69e"></script>
+  <script src="js/hex.js?v=6a1db69e"></script>
+  <script src="js/elements.js?v=6a1db69e"></script>
+  <script src="js/events.js?v=6a1db69e"></script>
+  <script src="js/races.js?v=6a1db69e"></script>
+  <script src="js/icons.js?v=6a1db69e"></script>
+  <script src="js/blessing.js?v=6a1db69e"></script>
+  <script src="js/tags.js?v=6a1db69e"></script>
+  <script src="js/placeholder_art.js?v=6a1db69e"></script>
+  <script src="js/sprites.js?v=6a1db69e"></script>
+  <script src="js/abilities.js?v=6a1db69e"></script>
+  <script src="js/progression.js?v=6a1db69e"></script>
+  <script src="js/attune.js?v=6a1db69e"></script>
+  <script src="js/gear.js?v=6a1db69e"></script>
+  <script src="js/hero.js?v=6a1db69e"></script>
+  <script src="js/data/positionals.js?v=6a1db69e"></script>
+  <script src="js/data/heroes.js?v=6a1db69e"></script>
+  <script src="js/data/heroes/humans.js?v=6a1db69e"></script>
+  <script src="js/data/heroes/avians.js?v=6a1db69e"></script>
+  <script src="js/data/heroes/cats.js?v=6a1db69e"></script>
+  <script src="js/data/heroes/emberpride.js?v=6a1db69e"></script>
+  <script src="js/data/heroes/zephyrclaw.js?v=6a1db69e"></script>
+  <script src="js/data/heroes/sunpulse.js?v=6a1db69e"></script>
+  <script src="js/data/heroes/nightbane.js?v=6a1db69e"></script>
+  <script src="js/data/summons.js?v=6a1db69e"></script>
+  <script src="js/data/dumplings.js?v=6a1db69e"></script>
+  <script src="js/data/balance.js?v=6a1db69e"></script>
+  <script src="js/data/enemies.js?v=6a1db69e"></script>
+  <script src="js/data/campaign.js?v=6a1db69e"></script>
+  <script src="js/data/bosses.js?v=6a1db69e"></script>
+  <script src="js/data/elemental_bosses.js?v=6a1db69e"></script>
+  <script src="js/data/dungeons.js?v=6a1db69e"></script>
+  <script src="js/data/effects.js?v=6a1db69e"></script>
+  <script src="js/quests.js?v=6a1db69e"></script>
+  <script src="js/state.js?v=6a1db69e"></script>
+  <script src="js/gacha.js?v=6a1db69e"></script>
+  <script src="js/ai.js?v=6a1db69e"></script>
+  <script src="js/waves.js?v=6a1db69e"></script>
+  <script src="js/tower.js?v=6a1db69e"></script>
+  <script src="js/campaign.js?v=6a1db69e"></script>
+  <script src="js/achievements.js?v=6a1db69e"></script>
+  <script src="js/battle.js?v=6a1db69e"></script>
+  <script src="js/status_icons.js?v=6a1db69e"></script>
+  <script src="js/render.js?v=6a1db69e"></script>
+  <script src="js/ui.js?v=6a1db69e"></script>
+  <script src="js/compendium_screen.js?v=6a1db69e"></script>
+  <script src="js/campaign_screen.js?v=6a1db69e"></script>
+  <script src="js/battle_select.js?v=6a1db69e"></script>
+  <script src="js/battle_screen.js?v=6a1db69e"></script>
+  <script src="js/team_screen.js?v=6a1db69e"></script>
+  <script src="js/roster_screen.js?v=6a1db69e"></script>
+  <script src="js/blacksmith_screen.js?v=6a1db69e"></script>
+  <script src="js/quests_screen.js?v=6a1db69e"></script>
+  <script src="js/shop_screen.js?v=6a1db69e"></script>
+  <script src="js/summon_screen.js?v=6a1db69e"></script>
+  <script src="js/onboarding.js?v=6a1db69e"></script>
+  <script src="js/main.js?v=6a1db69e"></script>
 </body>
 </html>

@@ -283,6 +283,60 @@ const App = {
     requestAnimationFrame(() => requestAnimationFrame(() => Onboarding.start()));
   }
 
+  // Settings: a modal holding the things you do TO a save rather than a
+  // place you go, so it is a button beside mute and help and not a tenth
+  // nav tab.
+  const settingsBtn = document.getElementById('settings-btn');
+  const settingsBackdrop = document.getElementById('settings-backdrop');
+  if (settingsBtn && settingsBackdrop) {
+    const closeBtn = document.getElementById('settings-close');
+    const newGameBtn = document.getElementById('new-game-btn');
+    const isOpen = () => !settingsBackdrop.classList.contains('hidden');
+    const open = () => {
+      if (Onboarding.active()) return;   // never over the first-run tour
+      settingsBackdrop.classList.remove('hidden');
+      Sound.play('click');
+      // Focus the close button rather than the destructive one, so a
+      // stray Enter on an opened panel cannot start a wipe.
+      if (closeBtn) closeBtn.focus();
+    };
+    const close = () => {
+      settingsBackdrop.classList.add('hidden');
+      settingsBtn.focus();
+    };
+
+    settingsBtn.addEventListener('click', () => (isOpen() ? close() : open()));
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    // Clicking the scrim closes; clicking the card itself must not.
+    settingsBackdrop.addEventListener('click', (e) => {
+      if (e.target === settingsBackdrop) close();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen()) close();
+    });
+
+    if (newGameBtn) {
+      newGameBtn.addEventListener('click', () => {
+        // Two gates, because this one cannot be taken back. The first
+        // says what goes; the second has to be TYPED, so the button
+        // cannot be cleared by a player clicking through dialogs the way
+        // they click through a salvage prompt.
+        const heroes = GameState.rosterCount ? GameState.rosterCount() : 0;
+        if (!confirm(
+          'Start a new game?\n\n' +
+          `This erases this save for good — ${heroes} hero${heroes === 1 ? '' : 'es'}, ` +
+          'every item, scroll, material and cleared chapter.\n\n' +
+          'There is no undo.'
+        )) return;
+        const typed = prompt(
+          'Last check. Type ERASE to wipe this save and begin again:', ''
+        );
+        if ((typed || '').trim().toUpperCase() !== 'ERASE') return;
+        GameState.newGame();   // wipes the save and reloads the page
+      });
+    }
+  }
+
   // Keep the layout fitted: on window resize and whenever screen content
   // changes height (roster growth, summon results, screen switches).
   window.addEventListener('resize', () => App.fitToScreen());
