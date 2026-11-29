@@ -112,6 +112,51 @@
         border-radius:4px; padding:8px; overflow-x:auto; margin:6px 0 0; white-space:pre-wrap;
         word-break:break-word; }
 
+  .modetab { cursor:pointer; padding:2px 0; margin-right:14px; border-bottom:2px solid transparent; }
+  .modetab.on { color:var(--accent); border-bottom-color:var(--accent); }
+
+  /* ---- stat & power preview ---- */
+  .prev { border:1px solid var(--line); border-radius:6px; background:#17141f;
+          padding:8px 10px; margin-top:4px; }
+  .prev-head { display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+               font-family:var(--mono); font-size:10px; letter-spacing:.12em;
+               text-transform:uppercase; color:var(--muted); }
+  .prev-head input { width:60px; }
+  .prev-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px;
+               margin-top:7px; }
+  .pv { background:var(--panel2); border:1px solid var(--line); border-radius:4px;
+        padding:5px 7px; min-width:0; }
+  .pv .k { font-family:var(--mono); font-size:9px; letter-spacing:.1em;
+           text-transform:uppercase; color:var(--muted); }
+  .pv .v { font-family:var(--mono); font-size:15px; }
+  .pv .d { font-family:var(--mono); font-size:9.5px; color:var(--muted); }
+  .pv.power .v { color:var(--gold); }
+  .pv .v.cut { color:var(--danger); } .pv .v.lift { color:var(--ok); }
+  .bar { height:4px; background:#241f36; border-radius:2px; margin-top:5px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--gold); }
+
+  /* ---- roster ---- */
+  #roster { max-height:66vh; overflow-y:auto; padding:0 8px 8px; }
+  .hrow { background:var(--panel2); border:1px solid var(--line); border-radius:5px;
+          padding:7px 9px; margin-top:6px; cursor:pointer; }
+  .hrow:hover { background:#2a2540; }
+  .hrow-head { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+  .hrow-name { font-weight:600; }
+  .hrow-pow { margin-left:auto; font-family:var(--mono); color:var(--gold); }
+  .kit { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin-top:6px; }
+  .kitslot { display:flex; gap:5px; align-items:center; min-width:0;
+             background:#17141f; border:1px solid var(--line); border-left-width:3px;
+             border-radius:4px; padding:3px 5px; }
+  .kitslot.k-s1 { border-left-color:var(--s1); } .kitslot.k-s2 { border-left-color:var(--s2); }
+  .kitslot.k-s3 { border-left-color:var(--s3); }
+  .kitslot.k-passive { border-left-color:var(--passive); }
+  .kitslot.k-positional { border-left-color:var(--positional); }
+  .kitslot.empty { opacity:.45; border-left-color:var(--line); }
+  .kitslot img, .kitslot .ic { width:20px; height:20px; flex:0 0 20px; }
+  .kitslot span { font-size:11px; overflow:hidden; text-overflow:ellipsis;
+                  white-space:nowrap; }
+  @media (max-width:760px) { .kit, .prev-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
   dialog { background:var(--panel); color:var(--ink); border:2px solid #6a5f96;
            border-radius:8px; max-width:min(720px,94vw); width:100%; padding:0; }
   dialog::backdrop { background:rgba(8,6,14,.72); }
@@ -142,8 +187,9 @@
 <div class="wrap">
   <!-- ================= LIBRARY ================= -->
   <section class="panel">
-    <h2>Library</h2>
-    <div class="pad" style="display:flex;flex-direction:column;gap:8px">
+    <h2><span id="mode-lib" class="modetab on">Library</span>
+        <span id="mode-ros" class="modetab">Roster</span></h2>
+    <div class="pad" id="lib-controls" style="display:flex;flex-direction:column;gap:8px">
       <div class="chips" id="kinds"></div>
       <div class="filters">
         <input type="search" id="q" placeholder="name, text, hero, effect type, hook…">
@@ -154,6 +200,22 @@
       <div class="count" id="listcount"></div>
     </div>
     <div id="list"></div>
+
+    <div class="pad hidden" id="ros-controls" style="display:none;flex-direction:column;gap:8px">
+      <div class="filters">
+        <input type="search" id="rq" placeholder="hero, sect, skill name…">
+        <select id="r-element"><option value="">any element</option></select>
+        <select id="r-rarity"><option value="">any ★</option></select>
+        <select id="r-sort">
+          <option value="power">by power</option>
+          <option value="name">by name</option>
+          <option value="rarity">by ★</option>
+          <option value="sect">by sect</option>
+        </select>
+      </div>
+      <div class="count" id="roscount"></div>
+    </div>
+    <div id="roster" style="display:none"></div>
   </section>
 
   <!-- ================= BENCH ================= -->
@@ -174,6 +236,7 @@
         <label style="flex:1">Sect<input id="t-sect" placeholder="free text"></label>
       </div>
       <div class="statgrid" id="stats"></div>
+      <div id="preview"></div>
       <div id="slots"></div>
       <div>
         <h2 style="border:none;padding:0 0 4px">Checks</h2>
