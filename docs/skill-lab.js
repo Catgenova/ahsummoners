@@ -367,7 +367,7 @@
       inp.oninput = () => {
         T.stats[k] = Number(inp.value);
         T.source = null;            // edited: the balance pass applies again
-        renderPreview(); renderChecks();
+        renderPreview(); renderBudget(); renderChecks();
       };
       lab.appendChild(inp);
       const r = DATA.statRanges[k];
@@ -451,8 +451,36 @@
     }
     for (const k of STATS) {
       const r = DATA.statRanges[k];
-      if (r && (T.stats[k] < r.min || T.stats[k] > r.max)) {
+      if (!(T.stats[k] > 0)) {
+        // The balance pass solves for a scale factor on HP/ATK/DEF; a
+        // zero among them cannot be scaled into anything and the
+        // statline has no ratio left to preserve.
+        add('fail', `${k.toUpperCase()} is ${T.stats[k]} — the budget pass has nothing to scale`);
+      } else if (r && (T.stats[k] < r.min || T.stats[k] > r.max)) {
         add('warn', `${k.toUpperCase()} ${T.stats[k]} is outside the roster's ${r.min}–${r.max}`);
+      }
+    }
+    // The budget cannot be OVERSPENT -- the pass sees to that -- so the
+    // check is whether the line lands where its shelf-mates land, and
+    // whether the points are spread like the bucket it will be measured
+    // in. Bands are read off the roster: the 520-times-shelf formula is
+    // only exact at 3 stars, because the shelf scales stats and power
+    // is superlinear in that scale.
+    if (STATS.every((k) => T.stats[k] > 0)) {
+      const balStats = pristineHero() ? pristineHero().stats : balanced(T.stats, T.rarity);
+      const band = shelfBand(T.rarity);
+      if (band) {
+        const got = power(balStats);
+        add(got >= band.min - 2 && got <= band.max + 2 ? 'pass' : 'warn',
+          `lands at ${got} power; the ${T.rarity}★ shelf sits at ${band.min}–${band.max}`);
+      }
+      const co = cohortOf();
+      for (const k of STATS) {
+        if (!co.med[k]) continue;
+        const ratio = balStats[k] / co.med[k];
+        if (ratio > 1.6 || ratio < 0.625) {
+          add('warn', `${k.toUpperCase()} is ×${ratio.toFixed(2)} the ${co.label} median`);
+        }
       }
     }
     return out;
@@ -559,7 +587,112 @@
     box.appendChild(wrap);
   }
 
-  function renderBench() { renderSlots(); renderPreview(); renderChecks(); }
+  // ---- stat budget --------------------------------------------------
+  // js/data/balance.js solves every hero onto ONE power budget and then
+  // multiplies the finished stats by what their shelf is worth. So the
+  // magnitudes you type are not what ships: what survives the pass is
+  // the RATIO between HP, ATK and DEF, and speed, which the pass leaves
+  // alone and which is therefore paid for entirely out of the other
+  // three.
+  //
+  // The shelf multiplies STATS, not power, and power is superlinear in
+  // that scale because durability carries a (1 + def/300) term. So a
+  // 5-star does NOT land on 520 x 1.25: measured, the shelf sits at
+  // 662-688. Every band here is therefore read off the roster rather
+  // than computed from the formula, which is only exact at 3 stars.
+  function shelfBand(rarity) {
+    const v = DATA.heroes.filter((h) => h.rarity === rarity)
+      .map((h) => power(h.stats)).sort((a, b) => a - b);
+    if (!v.length) return null;
+    return { n: v.length, min: v[0], max: v[v.length - 1], med: v[Math.floor(v.length / 2)] };
+  }
+
+  function cohortOf() {
+    const live = pristineHero();
+    const arch = live ? live.archetype : null;
+    const heroes = DATA.heroes.filter((h) => (arch ? h.archetype === arch : h.rarity === T.rarity));
+    const med = {};
+    for (const k of STATS) {
+      const v = heroes.map((h) => h.stats[k]).sort((a, b) => a - b);
+      med[k] = v.length ? v[Math.floor(v.length / 2)] : 0;
+    }
+    return { label: arch ? arch.replace('_', ' ') : `${T.rarity}\u2605`, n: heroes.length, med };
+  }
+
+  function renderBudget() {
+    const box = $('budget');
+    if (!box) return;
+    box.textContent = '';
+    const wrap = el('div', 'bud');
+    wrap.appendChild(el('h4', null, 'Stat budget'));
+
+    const authored = T.stats;
+    const live = pristineHero();
+    const bal = live ? { ...live.stats } : balanced(authored, T.rarity);
+    const got = power(bal);
+    const band = shelfBand(T.rarity);
+    const scale = authored.hp ? bal.hp / authored.hp : 1;
+
+    const line = (k, v, cls) => {
+      const r = el('div', 'budline');
+      r.appendChild(el('span', null, k));
+      r.appendChild(el('b', cls || null, v));
+      wrap.appendChild(r);
+    };
+
+    const inBand = band && got >= band.min - 2 && got <= band.max + 2;
+    line('Your line lands at', `${got} power`, inBand ? 'lift' : 'cut');
+    if (band) {
+      line(`The ${T.rarity}\u2605 shelf sits at`, `${band.min}\u2013${band.max} (median ${band.med})`);
+    }
+    line('Pass rescales you by', `\u00d7${scale.toFixed(3)}`);
+    wrap.appendChild(el('div', 'cmeta',
+      'Solved onto one budget, then the finished stats are multiplied by the shelf. ' +
+      'The magnitudes you type are rewritten; the ratios and speed are what you own.'));
+
+    // What speed costs, in the only currency the budget has.
+    const lo = DATA.statRanges.speed.min;
+    const hi = DATA.statRanges.speed.max;
+    const atLo = balanced({ ...authored, speed: lo }, T.rarity);
+    const atHi = balanced({ ...authored, speed: hi }, T.rarity);
+    const mine = balanced({ ...authored, speed: authored.speed }, T.rarity);
+    const spent = atLo.hp ? (1 - mine.hp / atLo.hp) : 0;
+    const full = atLo.hp ? (1 - atHi.hp / atLo.hp) : 0;
+    wrap.appendChild(el('h4', null, 'What speed costs'));
+    line(`Speed ${authored.speed}`, `\u2212${Math.round(spent * 100)}% HP/ATK/DEF`);
+    wrap.appendChild(el('div', 'cmeta',
+      `Speed is the one stat the pass does not rewrite, and it is not free: the solver ` +
+      `holds power at the budget, so every point comes out of the other three. Across the ` +
+      `roster's ${lo}\u2013${hi} band the trade is worth ${Math.round(full * 100)}% of them.`));
+
+    // Where the points went, against the bucket this hero is measured
+    // in. Each stat as a multiple of that cohort's median -- the ratios
+    // are what the pass preserves, so this is the part you actually
+    // control.
+    const co = cohortOf();
+    wrap.appendChild(el('h4', null, `Allocation \u2014 vs ${co.label} median (${co.n})`));
+    for (const k of STATS) {
+      const ratio = co.med[k] ? bal[k] / co.med[k] : 1;
+      const r = el('div', 'budline');
+      r.appendChild(el('span', null, `${k.toUpperCase()} ${bal[k].toLocaleString()}`));
+      const off = Math.abs(ratio - 1);
+      r.appendChild(el('b', off > 0.4 ? 'cut' : null,
+        `\u00d7${ratio.toFixed(2)} of ${co.med[k].toLocaleString()}`));
+      wrap.appendChild(r);
+      const bar = el('div', 'cohort');
+      const you = el('i');
+      // 1.0x sits mid-bar; the scale runs 0x to 2x.
+      you.style.left = `${Math.max(0, Math.min(99, (ratio / 2) * 100))}%`;
+      const mid = el('u');
+      mid.style.left = '50%';
+      bar.append(mid, you);
+      wrap.appendChild(bar);
+    }
+
+    box.appendChild(wrap);
+  }
+
+  function renderBench() { renderSlots(); renderPreview(); renderBudget(); renderChecks(); }
 
   // ---- spec / export ----------------------------------------------
   function specText() {
@@ -1132,7 +1265,7 @@
     $('t-rarity').onchange = (e) => {
       T.rarity = Number(e.target.value);   // the shelf, so the whole preview moves
       T.source = null;
-      renderPreview(); renderChecks();
+      renderPreview(); renderBudget(); renderChecks();
     };
     $('t-element').onchange = (e) => { T.element = e.target.value; };
     $('t-role').onchange = (e) => { T.role = e.target.value; };

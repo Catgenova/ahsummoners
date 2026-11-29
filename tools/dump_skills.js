@@ -8,6 +8,10 @@
 const { loadGame } = require('../test/harness.js');
 const w = loadGame();
 const { HEROES, POSITIONALS, RACES, Progression, Gear } = w;
+// The bench's own six buckets, so the lab can compare a statline
+// against the heroes it will actually be measured beside. `role` is
+// unset on 114 of 136 heroes and is no use as a cohort.
+const bench = require('../test/archetypes.js');
 
 // Mirrored from js/data/balance.js. Kept as named constants here, and
 // re-derived below from a hero the game actually balanced, so a change
@@ -139,6 +143,9 @@ const heroes = Object.values(HEROES).map((h) => {
     stats: h.stats, positional: h.positional ? h.positional.id : null,
     skills: (h.abilities || []).map((a) => `${h.id}:${a.id}`),
     passive: h.passive ? `${h.id}:passive` : null,
+    archetype: (() => {
+      try { return bench.archetypeOf(h); } catch (e) { return null; }
+    })(),
     power: Progression.power(h.stats),
     topStats: top,
     topPower: Progression.power(top),
