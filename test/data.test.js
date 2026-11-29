@@ -1100,6 +1100,51 @@ test('the action-bar ledger books to the hero who moved the bar', () => {
     `${ally.apTaken} taken, ${ally.apGiven} given`);
 });
 
+test('the Skill Lab is built from the roster as it stands today', () => {
+  // The lab is a BALANCING tool, so a library that disagrees with the
+  // game by one hero or one multiplier is worse than no library at all.
+  // Nothing rebuilds it automatically, so this is the tripwire: add a
+  // hero, or change a skill's text, and the suite says "rebuild the
+  // lab" rather than letting it quietly rot.
+  //
+  //   python3 tools/build_skill_lab.py
+  const fs = require('fs');
+  const path = require('path');
+  const file = path.join(__dirname, '..', 'docs', 'skill-lab.html');
+  assert(fs.existsSync(file), 'docs/skill-lab.html is missing — run tools/build_skill_lab.py');
+  const html = fs.readFileSync(file, 'utf8');
+  const m = html.match(/const DATA = (\{.*\});\s*<\/script>/s);
+  assert(m, 'the lab page carries no DATA payload');
+  const data = JSON.parse(m[1].replace(/<\\\//g, '</'));
+
+  const heroes = Object.values(g.HEROES);
+  assert(data.counts.heroes === heroes.length,
+    `lab has ${data.counts.heroes} heroes, the game has ${heroes.length} — rebuild it`);
+  for (const [slot, i] of [['s1', 0], ['s2', 1], ['s3', 2]]) {
+    const live = heroes.filter((h) => (h.abilities || [])[i]).length;
+    assert(data.counts[slot] === live,
+      `lab has ${data.counts[slot]} ${slot} skills, the game has ${live} — rebuild it`);
+  }
+  assert(data.counts.positional === Object.keys(g.POSITIONALS).length,
+    'lab positional count is stale — rebuild it');
+
+  // Spot-check the text itself, not just the tallies: a retune that
+  // leaves the counts alone is exactly what goes unnoticed.
+  const drift = [];
+  for (const h of heroes) {
+    for (const a of h.abilities || []) {
+      const got = data.skills.find((s) => s.uid === `${h.id}:${a.id}`);
+      if (!got) { drift.push(`${h.id}/${a.id} missing from the lab`); continue; }
+      if (got.description !== (a.description || '')) drift.push(`${h.id}/${a.id} text differs`);
+      if ((got.cooldown === null ? undefined : got.cooldown) !== a.cooldown) {
+        drift.push(`${h.id}/${a.id} cooldown differs`);
+      }
+    }
+  }
+  assert(drift.length === 0,
+    `${drift.length} skill(s) drifted — rebuild the lab: ${drift.slice(0, 3).join(', ')}`);
+});
+
 test('every burn in the game ticks the same 3% of the victim, never the caster ATK', () => {
   // Fire used to be priced two different ways at once: six burns off
   // the CASTER's attack (0.15 / 0.20 / 0.25 / 0.30) and five off the
