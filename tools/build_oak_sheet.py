@@ -361,7 +361,7 @@ html = r'''<title>Oak, Confessor of Reverence</title>
       or 500 &#x1f48e; in the Shop.</div></div>
   </div>
 
-  <div class="foot">Play him now at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a> &middot; fifth of the Reverence sect, beside Catherine, Toll, Javarious and Leonardo.</div>
+  <div class="foot">Play him now at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a> &middot; fifth of the Reverence sect, beside Catherine, Toll, Javarious and Leonardo.</div>
 </div>
 '''
 

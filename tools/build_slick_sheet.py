@@ -247,7 +247,7 @@ html = r'''<title>Slick, Barrel Man of the Firetroupe</title>
 
   <p class="foot">Sheet drawn from the live hero definition
   (js/data/heroes/humans.js) and the uploaded spritesheets, untouched.
-  Play at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a>.</p>
+  Play at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a>.</p>
 </div>
 '''
 

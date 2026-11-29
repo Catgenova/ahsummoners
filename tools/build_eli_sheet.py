@@ -342,7 +342,7 @@ html = r'''<title>Eli, Sigil of Reverence</title>
       or 500 &#x1f48e; in the Shop.</div></div>
   </div>
 
-  <div class="foot">Play him now at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a> &middot; seventh of the Reverence sect, beside Catherine, Toll, Javarious, Leonardo, Oak and Silas.</div>
+  <div class="foot">Play him now at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a> &middot; seventh of the Reverence sect, beside Catherine, Toll, Javarious, Leonardo, Oak and Silas.</div>
 </div>
 '''
 

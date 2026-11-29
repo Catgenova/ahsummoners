@@ -144,6 +144,8 @@
     if (!q) return true;
     const hay = [s.name, s.description, s.id, s.targeting, s.position,
       s.owner && s.owner.name, s.owner && s.owner.sect,
+      ...(s.users || []),          // a hex belongs to everyone standing in it
+
       ...(s.effects || []).map((e) => e.type),
       ...(s.selfEffects || []).map((e) => e.type),
       ...Object.keys(s.hooks || {}),
@@ -162,6 +164,14 @@
     name.appendChild(el('span', 'tag', kindTag(s.kind)));
     if (s.owner) name.appendChild(el('span', 'tag', `${s.owner.name} ${s.owner.rarity}★`));
     if (s.kind === 'positional' && s.position) name.appendChild(el('span', 'tag', s.position));
+    // A positional is shared -- one hex, up to six heroes stand in it --
+    // so it has `users` where a skill has an `owner`. It used to say
+    // only "3 users", which named nobody; the whole point of the
+    // library is knowing who a thing belongs to.
+    if (s.kind === 'positional' && s.users && s.users.length) {
+      name.appendChild(el('span', 'tag',
+        s.users.length === 1 ? s.users[0] : `${s.users.length} heroes`));
+    }
     body.appendChild(name);
     body.appendChild(el('div', 'cdesc', s.description));
     const bits = [];
@@ -169,8 +179,10 @@
     if (s.targeting) bits.push(s.targeting);
     if (s.ladder) bits.push(`Lv0–${s.ladder.cap}`);
     if (s.hooks && Object.keys(s.hooks).length) bits.push(Object.keys(s.hooks).join(' '));
-    if (s.kind === 'positional' && s.users && s.users.length) {
-      bits.push(`${s.users.length} user${s.users.length === 1 ? '' : 's'}`);
+    // With more than one, the chip above carries the count and the
+    // names go here in full -- six is the most any hex has.
+    if (s.kind === 'positional' && s.users && s.users.length > 1) {
+      bits.push(s.users.join(', '));
     }
     if (bits.length) body.appendChild(el('div', 'cmeta', bits.join(' · ')));
     c.appendChild(body);

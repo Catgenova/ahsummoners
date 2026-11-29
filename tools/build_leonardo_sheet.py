@@ -319,7 +319,7 @@ html = r'''<title>Leonardo, Herald of Reverence</title>
       or 500 &#x1f48e; in the Shop.</div></div>
   </div>
 
-  <div class="foot">Play him now at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a> &middot; fourth voice of the Reverence sect, beside Catherine, Toll and Javarious.</div>
+  <div class="foot">Play him now at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a> &middot; fourth voice of the Reverence sect, beside Catherine, Toll and Javarious.</div>
 </div>
 '''
 

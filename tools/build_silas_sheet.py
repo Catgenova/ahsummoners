@@ -355,7 +355,7 @@ html = r'''<title>Silas, Boltcaster of Reverence</title>
       or 500 &#x1f48e; in the Shop.</div></div>
   </div>
 
-  <div class="foot">Play him now at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a> &middot; sixth of the Reverence sect, beside Catherine, Toll, Javarious, Leonardo and Oak.</div>
+  <div class="foot">Play him now at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a> &middot; sixth of the Reverence sect, beside Catherine, Toll, Javarious, Leonardo and Oak.</div>
 </div>
 '''
 
