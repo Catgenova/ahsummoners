@@ -478,8 +478,12 @@
     head.appendChild(el('span', null, 'Preview at'));
     const lv = Object.assign(el('input'), { type: 'number', value: grade.level, min: 1, max: 100 });
     const st = Object.assign(el('input'), { type: 'number', value: grade.stars, min: 1, max: 10 });
-    lv.oninput = () => { grade.level = Math.max(1, Number(lv.value) || 1); renderPreview(); };
-    st.oninput = () => { grade.stars = Math.max(1, Number(st.value) || 1); renderPreview(); };
+    const regrade = () => {
+      renderPreview(); renderCurve(); renderLanes();
+      if (rosterOpen()) renderRoster();
+    };
+    lv.oninput = () => { grade.level = Math.max(1, Number(lv.value) || 1); regrade(); };
+    st.oninput = () => { grade.stars = Math.max(1, Number(st.value) || 1); regrade(); };
     head.append(lv, el('span', null, 'Lv'), st, el('span', null, 'star'));
     wrap.appendChild(head);
 
@@ -795,6 +799,8 @@
     box.appendChild(frag);
   }
 
+  const rosterOpen = () => $('roster').style.display !== 'none';
+
   function setMode(mode) {
     const lib = mode === 'lib';
     $('mode-lib').classList.toggle('on', lib);
@@ -804,6 +810,252 @@
     $('ros-controls').style.display = lib ? 'none' : 'flex';
     $('roster').style.display = lib ? 'none' : '';
     if (!lib) renderRoster();
+  }
+
+  // ---- power curve --------------------------------------------------
+  // Every hero sorted by power, one dot each, coloured by rarity.
+  //
+  // Rarity is ORDINAL, so the colour is a single-hue ramp with monotone
+  // lightness rather than five unrelated hues: the reader sees the
+  // order in the colour, and a five-way colourblind collapse cannot
+  // happen because there is only one hue. The steps are the documented
+  // blue ramp, validated against this page's plot surface.
+  //
+  // The y-axis starts at ZERO. The powers span roughly 26k to 78k, so
+  // nothing is squashed by it, and a scatter whose baseline floats is
+  // a scatter whose gaps are whatever the author chose them to be.
+  const RARITY_INK = ['', 'var(--r1)', 'var(--r2)', 'var(--r3)', 'var(--r4)', 'var(--r5)'];
+  const SVG = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs) => {
+    const n = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+    return n;
+  };
+  const compact = (n) => (n >= 1000 ? `${Math.round(n / 1000)}K` : String(n));
+
+  function curveData() {
+    return DATA.heroes
+      .map((h) => ({ h, pw: power(scaled(h.stats, grade.level, grade.stars)) }))
+      .sort((a, b) => a.pw - b.pw);
+  }
+
+  function renderCurve() {
+    const host = $('curve');
+    if (!host) return;
+    host.textContent = '';
+    const rows = curveData();
+    if (!rows.length) return;
+
+    // Measured, not a viewBox: a scaled viewBox would shrink every dot
+    // below the 8px it needs to stay a target you can hit.
+    const W = Math.max(320, host.clientWidth || 900);
+    const H = 300;
+    const M = { t: 14, r: 18, b: 26, l: 52 };
+    const iw = W - M.l - M.r;
+    const ih = H - M.t - M.b;
+    const top = Math.max(...rows.map((r) => r.pw));
+    const yMax = Math.ceil(top / 10000) * 10000;
+    const x = (i) => M.l + (rows.length === 1 ? iw / 2 : (i / (rows.length - 1)) * iw);
+    const y = (v) => M.t + ih - (v / yMax) * ih;
+
+    const svg = svgEl('svg', { width: W, height: H, role: 'img',
+      'aria-label': `Power of all ${rows.length} heroes, sorted, coloured by rarity` });
+
+    // Recessive grid and ticks first, so marks sit on top of them.
+    for (let v = 0; v <= yMax; v += yMax / 4) {
+      svg.appendChild(svgEl('line', { x1: M.l, x2: M.l + iw, y1: y(v), y2: y(v),
+        stroke: 'var(--grid)', 'stroke-width': 1 }));
+      const t = svgEl('text', { x: M.l - 8, y: y(v) + 3.5, fill: 'var(--muted)',
+        'text-anchor': 'end', 'font-size': 10, 'font-family': 'var(--mono)' });
+      t.textContent = compact(v);
+      svg.appendChild(t);
+    }
+
+    // The curve itself, under the dots and deliberately quiet: it is
+    // the shape, the dots are the data.
+    svg.appendChild(svgEl('polyline', {
+      points: rows.map((r, i) => `${x(i)},${y(r.pw)}`).join(' '),
+      fill: 'none', stroke: 'var(--grid)', 'stroke-width': 2,
+    }));
+
+    // The per-rarity medians used to be ticked along this right edge.
+    // They were five labels inside a band a few pixels tall, and the
+    // lanes chart below does the same job with room to breathe -- so
+    // they are gone rather than printed twice, badly.
+    const byRarity = new Map();
+    for (const r of rows) {
+      if (!byRarity.has(r.h.rarity)) byRarity.set(r.h.rarity, []);
+      byRarity.get(r.h.rarity).push(r.pw);
+    }
+
+    // Dots last. 8px across with a 2px surface ring, so where they
+    // crowd you can still see one from the next.
+    rows.forEach((r, i) => {
+      svg.appendChild(svgEl('circle', { cx: x(i), cy: y(r.pw), r: 4,
+        fill: RARITY_INK[r.h.rarity], stroke: 'var(--plot)', 'stroke-width': 2 }));
+    });
+
+    const xl = svgEl('text', { x: M.l, y: H - 6, fill: 'var(--muted)',
+      'font-size': 10, 'font-family': 'var(--mono)' });
+    xl.textContent = `weakest \u2192 strongest (${rows.length} heroes)`;
+    svg.appendChild(xl);
+    host.appendChild(svg);
+
+    // Hover: the dots are 8px but the hit area is the whole column, so
+    // you never have to land on one dead centre.
+    const tip = el('div', 'ctip');
+    host.appendChild(tip);
+    const hit = svgEl('rect', { x: M.l, y: M.t, width: iw, height: ih, fill: 'transparent' });
+    svg.appendChild(hit);
+    const ring = svgEl('circle', { r: 7, fill: 'none', stroke: 'var(--ink)',
+      'stroke-width': 2, opacity: 0 });
+    svg.appendChild(ring);
+    hit.addEventListener('mousemove', (e) => {
+      const b = svg.getBoundingClientRect();
+      const i = Math.max(0, Math.min(rows.length - 1,
+        Math.round(((e.clientX - b.left - M.l) / iw) * (rows.length - 1))));
+      const r = rows[i];
+      ring.setAttribute('cx', x(i));
+      ring.setAttribute('cy', y(r.pw));
+      ring.setAttribute('opacity', 1);
+      tip.textContent = `${r.h.name} · ${r.h.rarity}\u2605 · ` +
+        `${r.pw.toLocaleString()} · #${rows.length - i} of ${rows.length}`;
+      tip.style.left = `${x(i)}px`;
+      tip.style.top = `${y(r.pw)}px`;
+      tip.classList.add('on');
+    });
+    hit.addEventListener('mouseleave', () => {
+      tip.classList.remove('on');
+      ring.setAttribute('opacity', 0);
+    });
+
+    $('curve-head').textContent =
+      `At Lv${grade.level} ${grade.stars}\u2605 — the grade set on the bench. ` +
+      'Ranks are the same at every grade: levelling multiplies everyone alike.';
+
+    // Legend: five series, so a legend is always present.
+    const leg = $('curve-legend');
+    leg.textContent = '';
+    for (const [rarity, vals] of [...byRarity].sort((a, b) => b[0] - a[0])) {
+      const sp = el('span');
+      const dot = el('i');
+      dot.style.background = RARITY_INK[rarity];
+      sp.appendChild(dot);
+      sp.appendChild(el('span', null, `${rarity}\u2605 — ${vals.length}`));
+      leg.appendChild(sp);
+    }
+
+    // The table view, which is also where the per-rarity numbers live.
+    const tbl = el('table');
+    const th = el('tr');
+    for (const h of ['Rarity', 'Heroes', 'Median', 'Min', 'Max', 'vs 3★']) {
+      th.appendChild(el('th', null, h));
+    }
+    const thead = el('thead');
+    thead.appendChild(th);
+    tbl.appendChild(thead);
+    const tb = el('tbody');
+    const med3 = (() => {
+      const v = (byRarity.get(3) || []).slice().sort((a, b) => a - b);
+      return v.length ? v[Math.floor(v.length / 2)] : 0;
+    })();
+    for (const [rarity, vals] of [...byRarity].sort((a, b) => b[0] - a[0])) {
+      const v = vals.slice().sort((a, b) => a - b);
+      const med = v[Math.floor(v.length / 2)];
+      const tr = el('tr');
+      tr.appendChild(el('td', null, `${rarity}\u2605`));
+      tr.appendChild(el('td', null, String(v.length)));
+      tr.appendChild(el('td', null, med.toLocaleString()));
+      tr.appendChild(el('td', null, v[0].toLocaleString()));
+      tr.appendChild(el('td', null, v[v.length - 1].toLocaleString()));
+      tr.appendChild(el('td', null,
+        med3 ? `${med >= med3 ? '+' : ''}${Math.round((med / med3 - 1) * 100)}%` : '—'));
+      tb.appendChild(tr);
+    }
+    tbl.appendChild(tb);
+    const tw = $('curve-table');
+    tw.textContent = '';
+    tw.appendChild(tbl);
+  }
+
+  // One lane per rarity, sharing the curve's scale. The curve above
+  // shows the SHAPE; this shows the BANDS, and it encodes rarity as
+  // position rather than leaning on five steps of one hue to carry it
+  // at eight pixels across. Where two lanes overlap on the x-axis,
+  // that overlap is the finding.
+  function renderLanes() {
+    const host = $('lanes');
+    if (!host) return;
+    host.textContent = '';
+    const rows = curveData();
+    if (!rows.length) return;
+    const rarities = [...new Set(rows.map((r) => r.h.rarity))].sort((a, b) => b - a);
+
+    const W = Math.max(320, host.clientWidth || 900);
+    const LANE = 30;
+    const M = { t: 10, r: 54, b: 24, l: 52 };
+    const H = M.t + M.b + rarities.length * LANE;
+    const iw = W - M.l - M.r;
+    const top = Math.max(...rows.map((r) => r.pw));
+    const xMax = Math.ceil(top / 10000) * 10000;
+    const x = (v) => M.l + (v / xMax) * iw;
+
+    const svg = svgEl('svg', { width: W, height: H, role: 'img',
+      'aria-label': 'Power of every hero, one lane per rarity' });
+
+    for (let v = 0; v <= xMax; v += xMax / 4) {
+      svg.appendChild(svgEl('line', { x1: x(v), x2: x(v), y1: M.t, y2: H - M.b,
+        stroke: 'var(--grid)', 'stroke-width': 1 }));
+      const t = svgEl('text', { x: x(v), y: H - 8, fill: 'var(--muted)',
+        'text-anchor': 'middle', 'font-size': 10, 'font-family': 'var(--mono)' });
+      t.textContent = compact(v);
+      svg.appendChild(t);
+    }
+
+    rarities.forEach((rarity, li) => {
+      const cy = M.t + li * LANE + LANE / 2;
+      const mine = rows.filter((r) => r.h.rarity === rarity);
+      const vals = mine.map((r) => r.pw).sort((a, b) => a - b);
+      const med = vals[Math.floor(vals.length / 2)];
+
+      const lab = svgEl('text', { x: M.l - 8, y: cy + 3.5, fill: 'var(--muted)',
+        'text-anchor': 'end', 'font-size': 11, 'font-family': 'var(--mono)' });
+      lab.textContent = `${rarity}\u2605`;
+      svg.appendChild(lab);
+
+      // The span of the shelf, under its dots.
+      svg.appendChild(svgEl('line', { x1: x(vals[0]), x2: x(vals[vals.length - 1]),
+        y1: cy, y2: cy, stroke: 'var(--grid)', 'stroke-width': 2 }));
+      for (const r of mine) {
+        svg.appendChild(svgEl('circle', { cx: x(r.pw), cy, r: 4,
+          fill: RARITY_INK[rarity], stroke: 'var(--plot)', 'stroke-width': 2 }));
+      }
+      // Median, called out because it is the number the table reports.
+      svg.appendChild(svgEl('line', { x1: x(med), x2: x(med), y1: cy - 9, y2: cy + 9,
+        stroke: 'var(--ink)', 'stroke-width': 2 }));
+      const mt = svgEl('text', { x: M.l + iw + 8, y: cy + 3.5, fill: 'var(--muted)',
+        'font-size': 9.5, 'font-family': 'var(--mono)' });
+      mt.textContent = compact(med);
+      svg.appendChild(mt);
+    });
+
+    host.appendChild(svg);
+
+    const tip = el('div', 'ctip');
+    host.appendChild(tip);
+    for (const c of svg.querySelectorAll('circle')) {
+      c.addEventListener('mouseenter', () => {
+        const pw = Math.round(((Number(c.getAttribute('cx')) - M.l) / iw) * xMax);
+        const near = rows.reduce((best, r) =>
+          (Math.abs(r.pw - pw) < Math.abs(best.pw - pw) ? r : best), rows[0]);
+        tip.textContent = `${near.h.name} \u00b7 ${near.h.rarity}\u2605 \u00b7 ` +
+          near.pw.toLocaleString();
+        tip.style.left = `${c.getAttribute('cx')}px`;
+        tip.style.top = `${c.getAttribute('cy')}px`;
+        tip.classList.add('on');
+      });
+      c.addEventListener('mouseleave', () => tip.classList.remove('on'));
+    }
   }
 
   // ---- templates ---------------------------------------------------
@@ -941,6 +1193,15 @@
     renderKinds();
     renderList();
     renderBench();
+    renderCurve();
+    renderLanes();
+    // Measured in pixels rather than scaled by a viewBox, so a resize
+    // has to re-measure or the dots drift off their own axis.
+    let t = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(t);
+      t = setTimeout(() => { renderCurve(); renderLanes(); }, 120);
+    });
   }
 
   document.addEventListener('DOMContentLoaded', boot);

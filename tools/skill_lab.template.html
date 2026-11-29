@@ -157,6 +157,32 @@
                   white-space:nowrap; }
   @media (max-width:760px) { .kit, .prev-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
+  /* ---- power curve ----
+     Rarity is ORDINAL -- 1 star to 5 star has an order, and swapping two
+     would change the meaning -- so it takes a one-hue ramp with
+     monotone lightness rather than five unrelated hues. Steps are the
+     documented blue ramp, validated for a dark surface: monotone L,
+     adjacent gaps over 0.06, light end 3.69:1 on #17141f. */
+  :root {
+    --r1:#1757ac; --r2:#2370cd; --r3:#519ced; --r4:#9dc8f7; --r5:#cce3fd;
+    --plot:#17141f; --grid:#2a2540;
+  }
+  #curve { background:var(--plot); border:1px solid var(--line); border-radius:5px;
+           margin-top:6px; position:relative; }
+  #curve svg, #lanes svg { display:block; width:100%; }
+  #lanes { background:var(--plot); border:1px solid var(--line); border-radius:5px;
+           margin-top:8px; position:relative; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; margin-top:8px;
+            font-family:var(--mono); font-size:11px; color:var(--muted); }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .legend i { width:12px; height:12px; border-radius:50%; display:inline-block; }
+  .ctip { position:absolute; pointer-events:none; background:#241f36;
+          border:1px solid var(--line); border-radius:4px; padding:5px 8px;
+          font-family:var(--mono); font-size:11px; white-space:nowrap;
+          transform:translate(-50%,-115%); opacity:0; transition:opacity .08s; }
+  .ctip.on { opacity:1; }
+  #curve-table table { margin-top:6px; }
+
   dialog { background:var(--panel); color:var(--ink); border:2px solid #6a5f96;
            border-radius:8px; max-width:min(720px,94vw); width:100%; padding:0; }
   dialog::backdrop { background:rgba(8,6,14,.72); }
@@ -250,6 +276,20 @@
     </div>
   </section>
 </div>
+
+<section class="panel" id="curve-panel" style="margin:0 12px 12px">
+  <h2>Power curve — every hero, by rarity</h2>
+  <div class="pad">
+    <div class="prev-head" id="curve-head"></div>
+    <div id="curve"></div>
+    <div id="lanes"></div>
+    <div id="curve-legend" class="legend"></div>
+    <details id="curve-table-wrap">
+      <summary class="cmeta" style="cursor:pointer">Table view</summary>
+      <div id="curve-table"></div>
+    </details>
+  </div>
+</section>
 
 <!-- detail -->
 <dialog id="dlg-detail"><div class="dlg-head"><h3 id="d-title"></h3>
