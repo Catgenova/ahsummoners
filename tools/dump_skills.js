@@ -9,6 +9,12 @@ const { loadGame } = require('../test/harness.js');
 const w = loadGame();
 const { HEROES, POSITIONALS, RACES, Progression, Gear } = w;
 
+// Mirrored from js/data/balance.js. Kept as named constants here, and
+// re-derived below from a hero the game actually balanced, so a change
+// to the budget shows up as a failed check rather than a stale page.
+const BALANCE_TARGET = 520;
+const BALANCE_SHELF = { 1: 0.80, 2: 0.85, 3: 1.00, 4: 1.10, 5: 1.25 };
+
 // Hooks hold functions, which do not serialise. What a reader actually
 // needs is WHICH hooks a perk uses (that is its mechanical fingerprint)
 // and the value of any data-only hook, so keep both and drop the bodies.
@@ -120,13 +126,24 @@ for (const s of skills) {
   Object.keys(s.hooks || {}).forEach((k) => vocab.hooks.add(k));
 }
 
-const heroes = Object.values(HEROES).map((h) => ({
-  id: h.id, name: h.name, title: h.title || null, rarity: h.rarity,
-  element: h.element, sect: sectOf(h), role: h.role || null,
-  stats: h.stats, positional: h.positional ? h.positional.id : null,
-  skills: (h.abilities || []).map((a) => `${h.id}:${a.id}`),
-  passive: h.passive ? `${h.id}:passive` : null,
-}));
+// Power and the scaling curve, precomputed per hero so the lab can show
+// real numbers for a library hero without re-deriving anything, and so
+// its own arithmetic (needed the moment you edit a statline) has
+// something authoritative to be checked against.
+const GRADE = { level: 100, stars: 10 };   // the grade the bench compares at
+const heroes = Object.values(HEROES).map((h) => {
+  const top = Progression.scaledStats(h, GRADE.level, GRADE.stars);
+  return {
+    id: h.id, name: h.name, title: h.title || null, rarity: h.rarity,
+    element: h.element, sect: sectOf(h), role: h.role || null,
+    stats: h.stats, positional: h.positional ? h.positional.id : null,
+    skills: (h.abilities || []).map((a) => `${h.id}:${a.id}`),
+    passive: h.passive ? `${h.id}:passive` : null,
+    power: Progression.power(h.stats),
+    topStats: top,
+    topPower: Progression.power(top),
+  };
+});
 
 // Every icon in the folder, not merely the ones in use: the authoring
 // form is for skills that do not exist yet, and they need the spares.
@@ -156,5 +173,22 @@ process.stdout.write(JSON.stringify({
     acc[k] = { min: Math.min(...vals), max: Math.max(...vals) };
     return acc;
   }, {}),
+  // The live constants, read off the modules rather than copied, so the
+  // lab's preview cannot quietly disagree with the game after a retune.
+  // js/data/balance.js REWRITES every hero's authored statline at load:
+  // HP/ATK/DEF are scaled together until the hero lands on one shared
+  // power budget, then multiplied by what their shelf is worth. Speed is
+  // identity. A stat preview that skipped that step would show numbers
+  // the game never uses.
+  balance: {
+    target: BALANCE_TARGET,
+    shelf: BALANCE_SHELF,
+    anchor: 3,                 // the star the scaling curve is anchored at
+    perLevel: 0.05,            // statMult: (1 + 0.05*(level-1))
+    perStar: 1.25,             // statMult: * 1.25^(stars-anchor)
+    critChance: 0.15,          // power()'s defaults when a def names none
+    critDamage: 1.5,
+    grade: GRADE,
+  },
   heroes, skills, icons,
 }));

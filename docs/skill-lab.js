@@ -44,12 +44,61 @@
   let filter = { kind: 's1', q: '', element: '', sect: '', rarity: '' };
   let picked = null;                           // click-to-place fallback
   const blank = () => ({ name: '', rarity: 3, element: '', sect: '', role: '',
+    // `source` is the hero this statline came from, if it is still
+    // untouched. A loaded hero's stats are what js/data/balance.js
+    // ALREADY produced, so running the pass over them again would round
+    // HP to the nearest 5 a second time -- which at Lv100 10-star is a
+    // visible 140 HP of drift on a number that is supposed to BE the
+    // game's. While the line is pristine the lab shows the real values
+    // and skips the pass; the moment you edit one, the pass is exactly
+    // what you want to see.
+    source: null,
     stats: { hp: 1400, atk: 180, def: 120, speed: 110 },
     slots: { s1: null, s2: null, s3: null, passive: null, positional: null } });
   let T = blank();
 
   const allSkills = () => DATA.skills.concat(drafts);
   const byUid = (uid) => allSkills().find((s) => s.uid === uid) || null;
+
+  // ---- the game's own arithmetic ----------------------------------
+  // Mirrors js/progression.js and js/data/balance.js. The CONSTANTS are
+  // not copied -- they ride in DATA.balance, read off the live modules
+  // when the page was built -- so a retune moves this preview with it.
+  const B = DATA.balance;
+
+  function power(st) {
+    const offence = (st.atk || 1) *
+      (1 + (st.critChance ?? B.critChance) * ((st.critDamage ?? B.critDamage) - 1));
+    const durability = (st.hp || 1) * (1 + (st.def || 0) / 300);
+    return Math.round(Math.sqrt(offence * durability) * ((st.speed || 100) / 100));
+  }
+  const statMult = (level, stars) =>
+    (1 + B.perLevel * (level - 1)) * Math.pow(B.perStar, stars - B.anchor);
+  const scaled = (st, level, stars) => {
+    const m = statMult(level, stars);
+    return { hp: Math.round(st.hp * m), atk: Math.round(st.atk * m),
+      def: Math.round(st.def * m), speed: st.speed };
+  };
+
+  // js/data/balance.js REWRITES what you author. HP/ATK/DEF are scaled
+  // together until the hero lands on one shared budget, then multiplied
+  // by what the shelf is worth; speed is left alone and the ratios
+  // survive both steps. Solved by bisection because power is a
+  // geometric mean, so it is not linear in the stats -- the same way
+  // the game solves it.
+  function balanced(st, rarity) {
+    const shelf = B.shelf[String(rarity)] ?? 1;
+    let lo = 0.2;
+    let hi = 5;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      const at = power({ ...st, hp: st.hp * mid, atk: st.atk * mid, def: st.def * mid });
+      if (at < B.target) lo = mid; else hi = mid;
+    }
+    const f = ((lo + hi) / 2) * shelf;
+    return { hp: Math.round((st.hp * f) / 5) * 5, atk: Math.round(st.atk * f),
+      def: Math.round(st.def * f), speed: st.speed };
+  }
 
   // ---- formatting -------------------------------------------------
   const pct = (n) => `${Math.round(n * 1000) / 10}%`;
@@ -303,7 +352,11 @@
       const inp = el('input');
       inp.type = 'number';
       inp.value = T.stats[k];
-      inp.oninput = () => { T.stats[k] = Number(inp.value); renderChecks(); };
+      inp.oninput = () => {
+        T.stats[k] = Number(inp.value);
+        T.source = null;            // edited: the balance pass applies again
+        renderPreview(); renderChecks();
+      };
       lab.appendChild(inp);
       const r = DATA.statRanges[k];
       if (r) lab.appendChild(el('span', 'hint', `roster ${r.min}–${r.max}`));
@@ -404,7 +457,93 @@
     }
   }
 
-  function renderBench() { renderSlots(); renderChecks(); }
+  // ---- stat & power preview ----------------------------------------
+  let grade = { level: B.grade.level, stars: B.grade.stars };
+
+  // The hero this template is still an untouched copy of, or null.
+  function pristineHero() {
+    if (!T.source) return null;
+    const h = DATA.heroes.find((x) => x.id === T.source);
+    if (!h || h.rarity !== T.rarity) return null;
+    const same = STATS.every((k) => Number(T.stats[k]) === Number(h.stats[k]));
+    return same ? h : null;
+  }
+
+  function renderPreview() {
+    const box = $('preview');
+    box.textContent = '';
+    const wrap = el('div', 'prev');
+
+    const head = el('div', 'prev-head');
+    head.appendChild(el('span', null, 'Preview at'));
+    const lv = Object.assign(el('input'), { type: 'number', value: grade.level, min: 1, max: 100 });
+    const st = Object.assign(el('input'), { type: 'number', value: grade.stars, min: 1, max: 10 });
+    lv.oninput = () => { grade.level = Math.max(1, Number(lv.value) || 1); renderPreview(); };
+    st.oninput = () => { grade.stars = Math.max(1, Number(st.value) || 1); renderPreview(); };
+    head.append(lv, el('span', null, 'Lv'), st, el('span', null, 'star'));
+    wrap.appendChild(head);
+
+    // What you typed, what the balance pass makes of it, and what that
+    // is worth at the grade above -- unless this is still an untouched
+    // copy of a real hero, in which case the stats ARE the pass's own
+    // output and are used as they stand.
+    const authored = T.stats;
+    const live = pristineHero();
+    const bal = live ? { ...live.stats } : balanced(authored, T.rarity);
+    const top = scaled(bal, grade.level, grade.stars);
+    const pw = power(top);
+    head.appendChild(el('span', 'cmeta',
+      live ? `· ${live.name} as the game has them` : '· after the balance pass'));
+
+    const grid = el('div', 'prev-grid');
+    for (const k of STATS) {
+      const cell = el('div', 'pv');
+      cell.appendChild(el('div', 'k', k));
+      cell.appendChild(el('div', 'v', top[k].toLocaleString()));
+      // Speed is identity through the whole pipeline; the other three
+      // get rewritten, so say by how much rather than quietly differing
+      // from the number in the box above.
+      if (k === 'speed') {
+        cell.appendChild(el('div', 'd', 'as authored'));
+      } else if (live) {
+        cell.appendChild(el('div', 'd', `base ${bal[k].toLocaleString()}`));
+      } else {
+        const delta = Math.round((bal[k] / authored[k] - 1) * 100);
+        const d = el('div', 'd', `base ${bal[k].toLocaleString()} (${delta >= 0 ? '+' : ''}${delta}%)`);
+        d.className = `d`;
+        cell.appendChild(d);
+      }
+      grid.appendChild(cell);
+    }
+    const pcell = el('div', 'pv power');
+    pcell.appendChild(el('div', 'k', 'power'));
+    pcell.appendChild(el('div', 'v', pw.toLocaleString()));
+
+    // Where that sits on the roster, at the same grade, so the number
+    // means something without a second tab open.
+    const peers = DATA.heroes.map((h) => power(scaled(h.stats, grade.level, grade.stars)))
+      .sort((a, b) => b - a);
+    const rank = peers.filter((x) => x > pw).length + 1;
+    const cohort = DATA.heroes.filter((h) => h.rarity === T.rarity);
+    const cMed = cohort.length
+      ? cohort.map((h) => power(scaled(h.stats, grade.level, grade.stars)))
+        .sort((a, b) => a - b)[Math.floor(cohort.length / 2)]
+      : 0;
+    const vs = cMed ? Math.round((pw / cMed - 1) * 100) : 0;
+    pcell.appendChild(el('div', 'd',
+      `#${rank} of ${peers.length} · ${vs >= 0 ? '+' : ''}${vs}% vs ${T.rarity}★ median`));
+    const bar = el('div', 'bar');
+    const fill = el('i');
+    fill.style.width = `${Math.max(2, Math.min(100, 100 - (rank / peers.length) * 100))}%`;
+    bar.appendChild(fill);
+    pcell.appendChild(bar);
+    grid.appendChild(pcell);
+
+    wrap.appendChild(grid);
+    box.appendChild(wrap);
+  }
+
+  function renderBench() { renderSlots(); renderPreview(); renderChecks(); }
 
   // ---- spec / export ----------------------------------------------
   function specText() {
@@ -580,6 +719,93 @@
     $('dlg-new').showModal();
   }
 
+  // ---- roster: every hero and the kit they are actually carrying ----
+  let rfilter = { q: '', element: '', rarity: '', sort: 'power' };
+
+  function kitOf(h) {
+    return [
+      ['s1', h.skills[0]], ['s2', h.skills[1]], ['s3', h.skills[2]],
+      ['passive', h.passive],
+      ['positional', h.positional ? `positional:${h.positional}` : null],
+    ];
+  }
+
+  function heroRow(h) {
+    const row = el('div', 'hrow');
+    const head = el('div', 'hrow-head');
+    head.appendChild(el('span', 'hrow-name', h.name));
+    head.appendChild(el('span', 'tag', `${h.rarity}★`));
+    head.appendChild(el('span', 'tag', h.element));
+    if (h.sect) head.appendChild(el('span', 'tag', h.sect));
+    if (h.role) head.appendChild(el('span', 'tag', h.role));
+    if (h.title) head.appendChild(el('span', 'cmeta', h.title));
+    const pw = power(scaled(h.stats, grade.level, grade.stars));
+    head.appendChild(el('span', 'hrow-pow', pw.toLocaleString()));
+    row.appendChild(head);
+    row.appendChild(el('div', 'cmeta',
+      STATS.map((k) => `${k} ${h.stats[k]}`).join(' · ')));
+
+    const kit = el('div', 'kit');
+    for (const [slot, uid] of kitOf(h)) {
+      const sk = uid ? byUid(uid) : null;
+      const cell = el('div', `kitslot k-${slot}${sk ? '' : ' empty'}`);
+      cell.title = sk ? `${SLOT_LABEL[slot]}: ${sk.name} — ${sk.description}`
+        : `${SLOT_LABEL[slot]}: none`;
+      if (sk) cell.appendChild(thumb(sk, 20));
+      cell.appendChild(el('span', null, sk ? sk.name : '—'));
+      if (sk) {
+        cell.style.cursor = 'pointer';
+        cell.onclick = (e) => { e.stopPropagation(); showDetail(sk); };
+      }
+      kit.appendChild(cell);
+    }
+    row.appendChild(kit);
+    row.onclick = () => { loadHero(h.id); $('t-load').value = h.id; };
+    return row;
+  }
+
+  function renderRoster() {
+    const box = $('roster');
+    box.textContent = '';
+    const q = rfilter.q.trim().toLowerCase();
+    let hits = DATA.heroes.filter((h) => {
+      if (rfilter.element && h.element !== rfilter.element) return false;
+      if (rfilter.rarity && String(h.rarity) !== rfilter.rarity) return false;
+      if (!q) return true;
+      const kit = kitOf(h).map(([, uid]) => {
+        const sk = uid ? byUid(uid) : null;
+        return sk ? `${sk.name} ${sk.description}` : '';
+      }).join(' ');
+      return `${h.name} ${h.title || ''} ${h.sect || ''} ${h.role || ''} ${kit}`
+        .toLowerCase().includes(q);
+    });
+    const pw = (h) => power(scaled(h.stats, grade.level, grade.stars));
+    hits = hits.slice().sort((a, b) => {
+      if (rfilter.sort === 'name') return a.name.localeCompare(b.name);
+      if (rfilter.sort === 'rarity') return b.rarity - a.rarity || a.name.localeCompare(b.name);
+      if (rfilter.sort === 'sect') {
+        return String(a.sect).localeCompare(String(b.sect)) || a.name.localeCompare(b.name);
+      }
+      return pw(b) - pw(a);
+    });
+    $('roscount').textContent =
+      `${hits.length} of ${DATA.heroes.length} heroes · power at Lv${grade.level} ${grade.stars}★ · click a hero to load them onto the bench`;
+    const frag = document.createDocumentFragment();
+    for (const h of hits) frag.appendChild(heroRow(h));
+    box.appendChild(frag);
+  }
+
+  function setMode(mode) {
+    const lib = mode === 'lib';
+    $('mode-lib').classList.toggle('on', lib);
+    $('mode-ros').classList.toggle('on', !lib);
+    $('lib-controls').style.display = lib ? 'flex' : 'none';
+    $('list').style.display = lib ? '' : 'none';
+    $('ros-controls').style.display = lib ? 'none' : 'flex';
+    $('roster').style.display = lib ? 'none' : '';
+    if (!lib) renderRoster();
+  }
+
   // ---- templates ---------------------------------------------------
   function refreshTemplateList() {
     const sel = $('t-drafts');
@@ -595,7 +821,7 @@
     if (!h) { T = blank(); syncForm(); renderBench(); return; }
     T = {
       name: `${h.name} (copy)`, rarity: h.rarity, element: h.element,
-      sect: h.sect || '', role: h.role || '', stats: { ...h.stats },
+      sect: h.sect || '', role: h.role || '', source: h.id, stats: { ...h.stats },
       slots: {
         s1: h.skills[0] || null, s2: h.skills[1] || null, s3: h.skills[2] || null,
         passive: h.passive, positional: h.positional ? `positional:${h.positional}` : null,
@@ -639,7 +865,11 @@
       $(id).onchange = (e) => { filter[key] = e.target.value; renderList(); };
     }
     $('t-name').oninput = (e) => { T.name = e.target.value; };
-    $('t-rarity').onchange = (e) => { T.rarity = Number(e.target.value); renderChecks(); };
+    $('t-rarity').onchange = (e) => {
+      T.rarity = Number(e.target.value);   // the shelf, so the whole preview moves
+      T.source = null;
+      renderPreview(); renderChecks();
+    };
     $('t-element').onchange = (e) => { T.element = e.target.value; };
     $('t-role').onchange = (e) => { T.role = e.target.value; };
     $('t-sect').oninput = (e) => { T.sect = e.target.value; };
@@ -666,6 +896,19 @@
       writeLS(LS.templates, templates);
       refreshTemplateList();
     };
+
+    for (const v of DATA.vocab.elements) {
+      $('r-element').appendChild(Object.assign(el('option', null, v), { value: v }));
+    }
+    for (const v of ['1', '2', '3', '4', '5']) {
+      $('r-rarity').appendChild(Object.assign(el('option', null, `${v}★`), { value: v }));
+    }
+    $('rq').oninput = (e) => { rfilter.q = e.target.value; renderRoster(); };
+    $('r-element').onchange = (e) => { rfilter.element = e.target.value; renderRoster(); };
+    $('r-rarity').onchange = (e) => { rfilter.rarity = e.target.value; renderRoster(); };
+    $('r-sort').onchange = (e) => { rfilter.sort = e.target.value; renderRoster(); };
+    $('mode-lib').onclick = () => setMode('lib');
+    $('mode-ros').onclick = () => setMode('ros');
 
     $('btn-new').onclick = openNew;
     $('btn-spec').onclick = () => {

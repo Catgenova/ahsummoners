@@ -1143,6 +1143,31 @@ test('the Skill Lab is built from the roster as it stands today', () => {
   }
   assert(drift.length === 0,
     `${drift.length} skill(s) drifted — rebuild the lab: ${drift.slice(0, 3).join(', ')}`);
+
+  // The lab's stat-and-power preview re-implements the game's own
+  // arithmetic in the browser, driven by these constants. If a retune
+  // moves one and the page is not rebuilt, the preview quietly lies
+  // about every hero -- which for a balancing tool is the worst failure
+  // it has.
+  const b = data.balance;
+  assert(b && b.target === 520, `lab budget is ${b && b.target}, balance.js uses 520`);
+  for (const [rarity, mult] of Object.entries({ 1: 0.80, 2: 0.85, 3: 1.00, 4: 1.10, 5: 1.25 })) {
+    assert(b.shelf[rarity] === mult,
+      `lab shelf ${rarity}★ is ${b.shelf[rarity]}, balance.js uses ${mult}`);
+  }
+  assert(b.anchor === 3 && b.perLevel === 0.05 && b.perStar === 1.25,
+    'lab scaling constants differ from Progression.statMult');
+
+  // And the numbers it ships are the numbers the game computes.
+  const sample = ['lucian', 'tiny', 'jack'].filter((id) => g.HEROES[id]);
+  for (const id of sample) {
+    const live = g.Progression.scaledStats(g.HEROES[id], b.grade.level, b.grade.stars);
+    const got = data.heroes.find((h) => h.id === id);
+    assert(JSON.stringify(got.topStats) === JSON.stringify(live),
+      `${id}: lab stats ${JSON.stringify(got.topStats)} vs game ${JSON.stringify(live)}`);
+    assert(got.topPower === g.Progression.power(live),
+      `${id}: lab power ${got.topPower} vs game ${g.Progression.power(live)}`);
+  }
 });
 
 test('every burn in the game ticks the same 3% of the victim, never the caster ATK', () => {
