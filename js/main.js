@@ -325,8 +325,9 @@ const App = {
         if (!confirm(
           'Start a new game?\n\n' +
           `This erases this save for good — ${heroes} hero${heroes === 1 ? '' : 'es'}, ` +
-          'every item, scroll, material and cleared chapter.\n\n' +
-          'There is no undo.'
+          'every item, scroll and material, every chapter, boss, rift and ' +
+          'tower floor cleared, and your quests, achievements and sign-in ' +
+          'streak.\n\nThere is no undo.'
         )) return;
         const typed = prompt(
           'Last check. Type ERASE to wipe this save and begin again:', ''

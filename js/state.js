@@ -352,14 +352,6 @@ const GameState = (() => {
 
   let state = load();
   const listeners = [];
-  // Set once a wipe has begun, and never cleared: it makes save() a
-  // no-op for the rest of the page's life. location.reload() SCHEDULES a
-  // navigation rather than stopping the script, so a battle tick, an
-  // idle timer or an in-flight animation callback can still call save()
-  // between the wipe and the reload -- and would write the old state
-  // straight back over the hole we just made.
-  let wiped = false;
-
   function load() {
     let loaded;
     let fresh = false;   // no save on disk: a genuinely new player
@@ -618,7 +610,6 @@ const GameState = (() => {
   }
 
   function save() {
-    if (wiped) return;
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
     listeners.forEach((fn) => fn(state));
   }
@@ -646,8 +637,20 @@ const GameState = (() => {
     // toggle, the gear sort and the roster filter live under their own
     // keys and survive a new game, the same as they survive a reload.
     newGame() {
-      wiped = true;
       try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+      // Rebuilt through load()'s own no-save-on-disk path rather than
+      // by hand, so a new game started here is the same new game a
+      // first-time player gets -- starters, defaults, shape guards and
+      // all -- with no second definition of "new" to drift.
+      //
+      // Doing it in memory is also what makes the reload safe.
+      // location.reload() SCHEDULES a navigation rather than stopping
+      // the script, so a battle tick, an idle timer or an in-flight
+      // animation callback can still call save() in the gap; with the
+      // old state already dropped, what such a save writes is the NEW
+      // game rather than the one we just deleted.
+      state = load();
+      listeners.forEach((fn) => fn(state));
       if (typeof location !== 'undefined' && location.reload) location.reload();
       return true;
     },

@@ -4237,7 +4237,7 @@ test('the rolling backup survives and restores', () => {
     'the live save is not the backup');
 });
 
-test('starting a new game wipes the save, keeps the backup, and stops saving', () => {
+test('a new game clears the save and keeps only the backup', () => {
   const KEY = 'browsergacha_save_v1';
   const w = loadGame();
   w.GameState.addHero('cain');
@@ -4246,14 +4246,9 @@ test('starting a new game wipes the save, keeps the backup, and stops saving', (
 
   // Boot off that save so the rolling backup exists, then start over.
   const w2 = loadGame({ save: raw });
-  assert(w2.localStorage.getItem(KEY + '_backup'), 'no backup to protect');
   const before = w2.localStorage.getItem(KEY + '_backup');
+  assert(before, 'no backup to protect');
   assert(w2.GameState.newGame() === true, 'newGame refused');
-
-  // The live save is GONE, so the next boot lands on load()'s
-  // no-save-on-disk path rather than reading a half-emptied one.
-  assert(w2.localStorage.getItem(KEY) === null,
-    'the live save survived the wipe');
 
   // The escape hatch is untouched: this is the most destructive button
   // in the game and restoreBackup() is the documented way back from a
@@ -4261,32 +4256,105 @@ test('starting a new game wipes the save, keeps the backup, and stops saving', (
   assert(w2.localStorage.getItem(KEY + '_backup') === before,
     'the wipe took the backup with it');
 
-  // And nothing can write the old state back into the hole. reload()
-  // only SCHEDULES a navigation, so a battle tick or idle timer firing
-  // in between would otherwise re-save everything we just deleted.
-  w2.GameState.addHero('oak');
-  w2.GameState.addScrolls('common', 5);
-  assert(w2.localStorage.getItem(KEY) === null,
-    'a save after the wipe put the old game back');
+  // Whatever is on disk now is a NEW game, not the old one. (load()
+  // re-grants starters and saves, so the key may exist again -- what
+  // must not survive is the progress.)
+  const live = w2.localStorage.getItem(KEY);
+  if (live) {
+    const after = JSON.parse(live);
+    const owned = Object.values(after.roster || {}).map((e) => e.heroId);
+    assert(!owned.includes('cain'), 'an earned hero is still on disk');
+  }
 });
 
-test('a wiped save boots as a brand new player', () => {
-  const KEY = 'browsergacha_save_v1';
+test('a new game resets EVERY kind of progress, not just the roster', () => {
   const w = loadGame();
-  w.GameState.addHero('cain');
-  w.GameState.addScrolls('rare', 40);
-  const raw = w.savedState();
+  const G = w.GameState;
 
-  const w2 = loadGame({ save: raw });
+  // Earn something in every ledger the save keeps, so the wipe has to
+  // reach all of them and not merely the obvious one.
+  G.addHero('cain');
+  G.addScrolls('rare', 40);
+  G.addDiamonds(5000);
+  G.addMaterials ? G.addMaterials(500, 500) : G.addWhetstones && G.addWhetstones(500);
+  G.addGear(w.Gear.fullSet('rat', 'epic')[0]);
+  G.recordBossClear('rat_king', 7);             // boss ladder
+  G.recordCampaignClear('ch1_a');               // campaign
+  G.recordAttuneClear('fire', 4);               // rifts
+  G.recordTowerClear(23);                       // endless tower
+  G.recordWorldRift(999999);                    // weekly rift score
+  G.questBump('campaignWins', 12);              // quests + lifetime stats
+  G.setTactic('target', 'highest');
+  G.setOnboarded(true);
+  G.claimAchievement('cmd_starups_50', {});     // achievement ledger
+  // Both sign-in tracks: the one-off First Seven Days ladder and the
+  // monthly stamp calendar. Called WITHOUT a `&&` guard on purpose --
+  // if either is ever renamed this must fail loudly rather than quietly
+  // stop covering the thing it is here to cover.
+  assert(G.claimFirstSeven(), 'the First Seven claim refused');
+  assert(G.claimMonthly(), 'the monthly stamp refused');
+
+  const dirty = w.savedState();
+  // Prove the seeding is real before asserting it goes away, or the
+  // test could pass against a save that never had any of it.
+  assert(dirty.bossStages.rat_king === 7, 'boss ladder not seeded');
+  assert(dirty.campaign.cleared.ch1_a, 'campaign not seeded');
+  assert(dirty.attuneStages.fire === 4, 'rifts not seeded');
+  assert(dirty.tower.best === 23, 'tower not seeded');
+  assert(dirty.worldRift.best === 999999, 'world rift not seeded');
+  assert(dirty.diamonds >= 5000, 'diamonds not seeded');
+  assert(Object.keys(dirty.gear).length > 0, 'gear not seeded');
+  assert(dirty.onboarded === true, 'onboarding flag not seeded');
+  const seededQuests = JSON.stringify(dirty.quests) !== '{}';
+  const seededStats = JSON.stringify(dirty.stats) !== '{}';
+  assert(seededQuests || seededStats, 'quests/stats not seeded');
+  assert(dirty.login.cycle === 1 && dirty.login.stamps === 1 &&
+    dirty.login.day !== '' && dirty.login.stampedDays.length === 1,
+    `sign-ins not seeded: ${JSON.stringify(dirty.login)}`);
+  assert(Object.keys(dirty.achievements).length > 0, 'achievements not seeded');
+
+  // Start over, in the same page.
+  const w2 = loadGame({ save: dirty });
   w2.GameState.newGame();
-  // Boot a fresh sandbox on the wiped storage: no save, so a new player.
-  const w3 = loadGame();
-  assert(w3.GameState.scrollsRare !== 40, 'the old purse came back');
-  // Starters are the new-player grant, so the roster is the starters and
-  // nothing earned.
-  const owned = w3.GameState.ownedHeroIds().map((u) => w3.GameState.defIdOf(u));
-  assert(!owned.includes('cain'), 'an earned hero survived the new game');
-  assert(owned.length > 0, 'a new game handed out no starters at all');
+  // A brand new game has nothing on disk until something writes, so
+  // nudge it to persist (adding zero scrolls changes nothing) and read
+  // back what a reload would actually find.
+  w2.GameState.addScrolls('common', 0);
+  const after = w2.savedState();
+  assert(after, 'a new game wrote nothing to disk');
+
+  const fresh = [];
+  const gone = (what, ok) => { if (!ok) fresh.push(what); };
+  gone('roster still holds an earned hero',
+    !Object.values(after.roster || {}).some((e) => e.heroId === 'cain'));
+  gone('boss ladder', !Object.keys(after.bossStages || {}).length);
+  gone('campaign clears', !Object.keys(after.campaign.cleared || {}).length);
+  gone('rift stages', !Object.keys(after.attuneStages || {}).length);
+  gone('tower best', (after.tower || {}).best === 0);
+  gone('world rift score', (after.worldRift || {}).best === 0);
+  gone('diamonds', after.diamonds === 0);
+  gone('rare scrolls', after.scrollsRare !== dirty.scrollsRare);
+  gone('gear', !Object.keys(after.gear || {}).length);
+  // Not "the quests object is empty": a booted game rebuilds the period
+  // scaffolding (daily/weekly/monthly with today's period keys), and a
+  // brand new player has that too. What must be gone is the PROGRESS
+  // inside it -- every counter and every claim.
+  const questProgress = Object.values(after.quests || {}).filter((per) =>
+    Object.keys((per && per.counters) || {}).length ||
+    Object.keys((per && per.claimed) || {}).length);
+  gone('quest counters/claims', questProgress.length === 0);
+  gone('lifetime stats', JSON.stringify(after.stats) === '{}');
+  gone('achievements', !Object.keys(after.achievements || {}).length);
+  gone('collection registry', !Object.keys(after.collected || {}).includes('cain'));
+  gone('tactics', after.tactics.target !== 'highest');
+  gone('onboarding flag', after.onboarded === false);
+  gone('sign-in tracks', after.login.cycle === 0 && after.login.stamps === 0 &&
+    after.login.day === '' && (after.login.stampedDays || []).length === 0 &&
+    after.login.monthDay === '' && after.login.monthKey === '');
+  assert(fresh.length === 0, `survived the wipe: ${fresh.join(', ')}`);
+
+  // ...and it is a playable new game, not merely an empty one.
+  assert(w2.GameState.rosterCount() > 0, 'a new game handed out no starters');
 });
 
 test('the Journey holds exactly one thousand well-formed quests', () => {
