@@ -34,10 +34,39 @@
         <button class="nav-tab" data-screen="battle">Battle<span id="battle-badge" class="hidden"></span></button>
       </nav>
       <div id="scroll-display" title="Common · Rare · Temporal summon scrolls">📜 <span id="scroll-common-count">0</span> · ✨ <span id="scroll-rare-count">0</span> · 🌀 <span id="scroll-temporal-count">0</span></div>
-      <button id="mute-btn" class="panel-btn" title="Mute or unmute the game">🔊</button>
-      <button id="help-btn" class="panel-btn" title="Replay the first-run tour">?</button>
+      <!-- The three utility buttons travel as one unit, so a topbar
+           that wraps cannot strand one of them at the head of the
+           second row away from its siblings. -->
+      <div id="topbar-tools">
+        <button id="mute-btn" class="panel-btn" title="Mute or unmute the game">🔊</button>
+        <button id="help-btn" class="panel-btn" title="Replay the first-run tour">?</button>
+        <button id="settings-btn" class="panel-btn" title="Settings">&#9881;</button>
+      </div>
       <div id="mat-display" title="Whetstones (item leveling) · Arcana (enchanting) · Diamonds (quests; buy room and scrolls)">🪨 <span id="whetstone-count">0</span> · ✦ <span id="arcana-count">0</span> · 💎 <span id="diamond-count">0</span></div>
     </header>
+
+    <!-- ================= Settings panel =================
+         A modal over whatever screen is open, rather than a tenth nav
+         tab: it holds things you do TO the save, not a place you go.
+         Everything in here is wired in main.js. -->
+    <div id="settings-backdrop" class="hidden" role="dialog" aria-modal="true"
+         aria-labelledby="settings-title">
+      <div id="settings-card">
+        <div id="settings-head">
+          <h2 id="settings-title">Settings</h2>
+          <button id="settings-close" class="panel-btn" title="Close">&#10005;</button>
+        </div>
+
+        <div class="settings-group settings-danger">
+          <div class="settings-group-title">Danger zone</div>
+          <p class="settings-note">
+            Starts again from nothing: every hero, item, scroll, material and
+            chapter you have cleared. There is no undo button for this.
+          </p>
+          <button id="new-game-btn" class="panel-btn danger">Start a new game</button>
+        </div>
+      </div>
+    </div>
 
     <!-- ================= Summon screen ================= -->
     <section id="screen-summon" class="screen hidden">

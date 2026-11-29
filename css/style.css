@@ -2326,8 +2326,8 @@ body {
   html.is-mobile #logo { order: 0; }
   html.is-mobile #scroll-display { order: 1; }
   html.is-mobile #mat-display { order: 2; }
-  html.is-mobile #mute-btn { order: 3; }
-  html.is-mobile #help-btn { order: 4; }
+  /* The tools ride as one item now, so the order lives on the group. */
+  html.is-mobile #topbar-tools { order: 3; }
   html.is-mobile #mute-btn,
   html.is-mobile #help-btn { min-height: 44px; min-width: 44px; }
   html.is-mobile #nav-tabs {
@@ -2633,6 +2633,14 @@ body {
 }
 
 /* Mute toggle: quiet in the top bar until you look for it. */
+/* Keeps mute, help and settings shoulder to shoulder whether the topbar
+   is on one row or two. */
+#topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 #mute-btn {
   padding: 4px 8px;
   font-size: 14px;
@@ -3755,4 +3763,77 @@ svg.icon {
   border-color: #ffd76a;
   color: #ffd76a;
   animation: pulse 0.9s ease-in-out infinite;
+}
+
+/* ---- Settings panel -------------------------------------------------
+   A modal over the whole app. Sits UNDER the onboarding layer (900) so
+   the first-run tour can never end up behind it, and over everything
+   else. */
+#settings-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 880;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(8, 6, 14, 0.72);
+}
+#settings-backdrop.hidden { display: none; }
+
+#settings-card {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 16px 18px 18px;
+  background: #1c1926;
+  border: 2px solid #6a5f96;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+#settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+#settings-head h2 {
+  margin: 0;
+  font-size: 18px;
+  color: #efe9ff;
+}
+
+.settings-group {
+  border: 1px solid #3a3454;
+  border-radius: 6px;
+  padding: 12px 14px;
+}
+.settings-group-title {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9a92b8;
+  margin-bottom: 8px;
+}
+.settings-note {
+  margin: 0 0 12px;
+  color: #cfc8dd;
+}
+
+/* The one irreversible thing in here reads as such before it is
+   pressed, rather than only in the dialog that follows it. */
+.settings-group.settings-danger {
+  border-color: #6a3a3a;
+  background: rgba(60, 24, 24, 0.28);
+}
+.settings-group.settings-danger .settings-group-title { color: #ff9a8a; }
+
+@media (max-width: 760px) {
+  html.is-mobile #settings-card { font-size: 15px; padding: 14px; }
+  html.is-mobile #settings-head h2 { font-size: 20px; }
+  html.is-mobile #new-game-btn { width: 100%; min-height: 44px; }
 }

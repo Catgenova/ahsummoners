@@ -4237,6 +4237,58 @@ test('the rolling backup survives and restores', () => {
     'the live save is not the backup');
 });
 
+test('starting a new game wipes the save, keeps the backup, and stops saving', () => {
+  const KEY = 'browsergacha_save_v1';
+  const w = loadGame();
+  w.GameState.addHero('cain');
+  const raw = w.savedState();
+  assert(Object.keys(raw.roster).length > 0, 'nothing to wipe');
+
+  // Boot off that save so the rolling backup exists, then start over.
+  const w2 = loadGame({ save: raw });
+  assert(w2.localStorage.getItem(KEY + '_backup'), 'no backup to protect');
+  const before = w2.localStorage.getItem(KEY + '_backup');
+  assert(w2.GameState.newGame() === true, 'newGame refused');
+
+  // The live save is GONE, so the next boot lands on load()'s
+  // no-save-on-disk path rather than reading a half-emptied one.
+  assert(w2.localStorage.getItem(KEY) === null,
+    'the live save survived the wipe');
+
+  // The escape hatch is untouched: this is the most destructive button
+  // in the game and restoreBackup() is the documented way back from a
+  // misclick.
+  assert(w2.localStorage.getItem(KEY + '_backup') === before,
+    'the wipe took the backup with it');
+
+  // And nothing can write the old state back into the hole. reload()
+  // only SCHEDULES a navigation, so a battle tick or idle timer firing
+  // in between would otherwise re-save everything we just deleted.
+  w2.GameState.addHero('oak');
+  w2.GameState.addScrolls('common', 5);
+  assert(w2.localStorage.getItem(KEY) === null,
+    'a save after the wipe put the old game back');
+});
+
+test('a wiped save boots as a brand new player', () => {
+  const KEY = 'browsergacha_save_v1';
+  const w = loadGame();
+  w.GameState.addHero('cain');
+  w.GameState.addScrolls('rare', 40);
+  const raw = w.savedState();
+
+  const w2 = loadGame({ save: raw });
+  w2.GameState.newGame();
+  // Boot a fresh sandbox on the wiped storage: no save, so a new player.
+  const w3 = loadGame();
+  assert(w3.GameState.scrollsRare !== 40, 'the old purse came back');
+  // Starters are the new-player grant, so the roster is the starters and
+  // nothing earned.
+  const owned = w3.GameState.ownedHeroIds().map((u) => w3.GameState.defIdOf(u));
+  assert(!owned.includes('cain'), 'an earned hero survived the new game');
+  assert(owned.length > 0, 'a new game handed out no starters at all');
+});
+
 test('the Journey holds exactly one thousand well-formed quests', () => {
   const w = loadGame();
   const defs = w.Quests.DEFS.journey;
