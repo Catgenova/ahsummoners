@@ -157,6 +157,27 @@
                   white-space:nowrap; }
   @media (max-width:760px) { .kit, .prev-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
+  /* ---- stat budget ---- */
+  .bud { border:1px solid var(--line); border-radius:6px; background:#17141f;
+         padding:8px 10px; margin-top:6px; }
+  .bud h4 { margin:0 0 6px; font-family:var(--mono); font-size:10px;
+            letter-spacing:.12em; text-transform:uppercase; color:var(--muted);
+            font-weight:500; }
+  .budline { display:flex; justify-content:space-between; gap:10px;
+             font-family:var(--mono); font-size:11.5px; padding:2px 0; }
+  .budline b { font-weight:600; }
+  .mix { display:flex; height:14px; border-radius:3px; overflow:hidden;
+         border:1px solid var(--line); margin:5px 0 3px; }
+  .mix i { display:block; }
+  .mix .off { background:var(--s3); } .mix .dur { background:var(--s1); }
+  .mixkey { display:flex; justify-content:space-between; font-family:var(--mono);
+            font-size:9.5px; color:var(--muted); }
+  .cohort { position:relative; height:5px; background:#241f36; border-radius:3px;
+            margin-top:4px; }
+  .cohort i { position:absolute; top:-3px; width:2px; height:11px; background:var(--ink); }
+  .cohort u { position:absolute; top:-1px; width:2px; height:7px;
+              background:var(--muted); text-decoration:none; }
+
   /* ---- power curve ----
      Rarity is ORDINAL -- 1 star to 5 star has an order, and swapping two
      would change the meaning -- so it takes a one-hue ramp with
@@ -263,6 +284,7 @@
       </div>
       <div class="statgrid" id="stats"></div>
       <div id="preview"></div>
+      <div id="budget"></div>
       <div id="slots"></div>
       <div>
         <h2 style="border:none;padding:0 0 4px">Checks</h2>
