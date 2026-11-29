@@ -309,7 +309,7 @@ html = r'''<title>Catherine, White Paladin</title>
       <div style="font-size:13px;color:var(--muted)">Light and Dark heroes summon <em>only</em> from Temporal Scrolls — 1% from any hunt or boss stage 15+, guaranteed every 50th tower floor.</div></div>
   </div>
 
-  <div class="foot">Play her now at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a> · in the pool since build v171.</div>
+  <div class="foot">Play her now at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a> · in the pool since build v171.</div>
 </div>
 '''
 

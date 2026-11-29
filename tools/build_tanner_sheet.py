@@ -360,7 +360,7 @@ html = r'''<title>Tanner, Prince of Cryst</title>
       &#x2014; the 4&#x2605; band lives on the Rare Scroll only.</div></div>
   </div>
 
-  <div class="foot">Play him now at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a> &middot; eighth of the Cryst sect &#x2014; the King rules, the engine digs, the chaplain mends, and the prince makes sure everyone gets their turn.</div>
+  <div class="foot">Play him now at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a> &middot; eighth of the Cryst sect &#x2014; the King rules, the engine digs, the chaplain mends, and the prince makes sure everyone gets their turn.</div>
 </div>
 '''
 

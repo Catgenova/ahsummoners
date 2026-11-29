@@ -439,7 +439,7 @@ html = r'''<title>Aniani, Mirror Bulwark</title>
       5&#x2605; by the 40th pull.</div></div>
   </div>
 
-  <div class="foot">Play her now at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a> &middot; Cryst Sect No. 1 &#x2014; Polarus holds the throne, Aniani holds the front.</div>
+  <div class="foot">Play her now at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a> &middot; Cryst Sect No. 1 &#x2014; Polarus holds the throne, Aniani holds the front.</div>
 </div>
 '''
 

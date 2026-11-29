@@ -348,7 +348,7 @@ html = r'''<title>Noctelle, Silent Moth of the Nightflowers</title>
       its most common results rather than a chase.</div></div>
   </div>
 
-  <div class="foot">Play her now at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a> &middot; Nightflower Sect No. 6 &#x2014; the first of them written, and the one who pays for everything herself.</div>
+  <div class="foot">Play her now at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a> &middot; Nightflower Sect No. 6 &#x2014; the first of them written, and the one who pays for everything herself.</div>
 </div>
 '''
 

@@ -362,7 +362,7 @@ html = r'''<title>Ari, Crystquiver</title>
       Scrolls alike &#x2014; a 3&#x2605; is the Rare Scroll's bread and butter.</div></div>
   </div>
 
-  <div class="foot">Play her now at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a> &middot; the huntress of the Cryst crystal &#x2014; no sect pin, but wherever the King's winter goes, her arrows follow.</div>
+  <div class="foot">Play her now at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a> &middot; the huntress of the Cryst crystal &#x2014; no sect pin, but wherever the King's winter goes, her arrows follow.</div>
 </div>
 '''
 

@@ -363,7 +363,7 @@ html = r'''<title>Andrew, Casualty of Cryst</title>
       Scrolls alike &#x2014; a 3&#x2605; is the Rare Scroll's bread and butter.</div></div>
   </div>
 
-  <div class="foot">Play him now at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a> &middot; fourth of the Cryst sect &#x2014; below Polarus, beside Aniani and Tide, and carrying the whole court on his back.</div>
+  <div class="foot">Play him now at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a> &middot; fourth of the Cryst sect &#x2014; below Polarus, beside Aniani and Tide, and carrying the whole court on his back.</div>
 </div>
 '''
 

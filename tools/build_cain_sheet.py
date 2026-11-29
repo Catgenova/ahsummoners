@@ -366,7 +366,7 @@ html = r'''<title>Cain, Chaplain of Cryst</title>
       &#x2014; the 4&#x2605; band lives on the Rare Scroll only.</div></div>
   </div>
 
-  <div class="foot">Play him now at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a> &middot; sixth of the Cryst sect &#x2014; the King freezes, the archers finish, and the chaplain keeps the whole court standing.</div>
+  <div class="foot">Play him now at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a> &middot; sixth of the Cryst sect &#x2014; the King freezes, the archers finish, and the chaplain keeps the whole court standing.</div>
 </div>
 '''
 

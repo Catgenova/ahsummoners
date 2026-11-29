@@ -365,7 +365,7 @@ html = r'''<title>Bit, Engine of Cryst</title>
       5&#x2605; by the 40th pull.</div></div>
   </div>
 
-  <div class="foot">Play him now at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a> &middot; seventh of the Cryst sect &#x2014; the court runs seven strong now, and the engine walks in front.</div>
+  <div class="foot">Play him now at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a> &middot; seventh of the Cryst sect &#x2014; the court runs seven strong now, and the engine walks in front.</div>
 </div>
 '''
 

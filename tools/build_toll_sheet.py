@@ -292,7 +292,7 @@ html = r'''<title>Toll, Bellringer of Reverence</title>
       Dark and Light only appear there.</div></div>
   </div>
 
-  <div class="foot">Play him now at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a> &middot; in the pool since build v205.</div>
+  <div class="foot">Play him now at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a> &middot; in the pool since build v205.</div>
 </div>
 '''
 

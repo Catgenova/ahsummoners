@@ -371,7 +371,7 @@ html = r'''<title>Sawyer, Blade of the Nightflowers</title>
       or 500 &#x1f48e; in the Shop. Pity guarantees a 5&#x2605; by the 40th pull.</div></div>
   </div>
 
-  <div class="foot">Play him now at <a href="https://catgenova.github.io/browsergacha/">catgenova.github.io/browsergacha</a> &middot; Nightflower, order No. 6 &#x2014; the sect he ends up leading has eight other members, and every one of them exists to hand him a target that has already drooped.</div>
+  <div class="foot">Play him now at <a href="https://catgenova.github.io/ahsummoners/">catgenova.github.io/ahsummoners</a> &middot; Nightflower, order No. 6 &#x2014; the sect he ends up leading has eight other members, and every one of them exists to hand him a target that has already drooped.</div>
 </div>
 '''
 
